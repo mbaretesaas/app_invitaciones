@@ -1202,7 +1202,13 @@ function updSend(){
   if(url)prepAll();
 }
 function shortCode(slug,name){let h=2166136261;const t=String(slug)+'|'+gkey(name);for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36).padStart(6,'0').slice(-6)}
-function siteBase(){let v=(($('#siteUrl')||{}).value||'').trim();if(!v){try{v=localStorage.getItem('inv-creator-url')||''}catch(e){}}if(!v&&/^https?:$/.test(location.protocol)&&!/claude|anthropic|localhost|\.test$/.test(location.hostname))v=location.origin;if(!v)v=DEFAULT_SITE;v=v.split('#')[0].split('?')[0].replace(/\/+$/,'');return /^https:\/\/[^\s/]+/.test(v)?v:''}
+/* contrato GitHub Pages: dirección del sitio, subruta base, carpeta y huella de cada familia */
+function pagesUrl(repo){const m=String(repo||'').trim().match(/^([\w.-]+)\/([\w.-]+)$/);if(!m)return'';const u=m[1].toLowerCase();return m[2].toLowerCase()===u+'.github.io'?'https://'+u+'.github.io':'https://'+u+'.github.io/'+m[2]}
+function siteBase(){let v=(($('#siteUrl')||{}).value||'').trim();if(!v){const c=ghCfg();if(c)v=pagesUrl(c.repo)}if(!v&&location.protocol==='https:'&&/\.github\.io$/i.test(location.hostname))v=location.origin+location.pathname.replace(/\/invitaciones\/.*$/,'').replace(/\/(index\.html)?$/,'');v=v.split('#')[0].split('?')[0].replace(/\/+$/,'');return /^https:\/\/[^\s/]+/.test(v)?v:''}
+function basePath(){try{return new URL(siteBase()).pathname.replace(/\/+$/,'')}catch(e){return''}}
+function famHash(x){return shortCode(gkey(x.n)+'|'+(x.c|0),'h')}
+const FAMDIR_MEMO=new Map();
+function famDir(st,slug,x){const k=slug+'\n'+(st.maxCupos||'')+'\n'+String(st.guests||'');let m=FAMDIR_MEMO.get(k);if(!m){if(FAMDIR_MEMO.size>20)FAMDIR_MEMO.clear();m=new Map(famCodes([{st,slug}]).map(f=>[gkey(f.x.n),f.code]));FAMDIR_MEMO.set(k,m)}return m.get(gkey(x.n))||shortCode(slug,x.n)}
 function pslug(){return S.pageSlug||slugify(names(S))||'mi-invitacion'}
 function pageMode(){return !!siteBase()}
 function publicLink(){return pageMode()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':''}
