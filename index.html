@@ -1162,7 +1162,7 @@ $('#dlCover').addEventListener('click',async()=>{if(!coverBlob)await makeCover(n
 $('#cpImg').addEventListener('click',async()=>{if(!coverBlob)await makeCover();try{await navigator.clipboard.write([new ClipboardItem({'image/png':coverBlob})]);toast('Imagen copiada: pégala en WhatsApp')}catch(e){toast('Tu navegador no deja copiar imágenes: usa “Descargar portada”')}});
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t==='enviar'){queueCover();updLink();if(typeof pageDefaults==='function')pageDefaults()}}));
 function updShare(){$('#waShare').href='https://wa.me/?text='+encodeURIComponent($('#bcast').value)}
-const LIVE=new Map();let liveT=null,liveRun=0,LIVE_J=null,LIVE_K='',LIVE_AT=0,PK_FORCE=false,liveRetryT=null;
+const LIVE=new Map();let liveT=null,liveRun=0,LIVE_J=null,LIVE_K='',LIVE_AT=0,liveRetryT=null;const PK_OK=new Set();let PK_LIST=[];
 // familias.json publicado → estado de cada familia: 'ok' | 'cambio' (cambió nombre/lugares) | 'falta'
 function liveFromJson(j,list){const f=(j&&typeof j.f==='object'&&j.f)||{},o=new Map();(list||[]).forEach(x=>{if(!x||!x.code)return;const h=Object.prototype.hasOwnProperty.call(f,x.code)?f[x.code]:undefined;o.set(x.code,h===undefined?'falta':h===famHash(x)?'ok':'cambio')});return o}
 function liveTxt(x){if(!x.code||!siteBase())return '';const v=LIVE.get(x.code);return v==='ok'?'<b class="lv ok">✔ Link activo</b>':v==='falta'?'<b class="lv no">✖ Sin publicar: toca Publicar</b>':v==='cambio'?'<b class="lv no">✖ Cambió: toca Publicar</b>':v==='nc'?'<b class="lv">No pude comprobar el link</b>':'<b class="lv">Verificando…</b>'}
@@ -1178,6 +1178,7 @@ function checkLive(force){const base=siteBase(),sl=pslug();if(!base||!GMSG.lengt
   if(!force&&GMSG.every(x=>!x.code||LIVE.has(x.code)))return;
   clearTimeout(liveT);liveT=setTimeout(async()=>{const run=++liveRun,list=GMSG.filter(x=>x.code&&(force||!LIVE.has(x.code)));if(!list.length)return;LIVE_AT=Date.now();
     const put=m=>{if(run!==liveRun)return;m.forEach((v,k)=>LIVE.set(k,v));paintLive();
+      if(GMSG.length&&GMSG.every(x=>LIVE.get(x.code)==='ok')&&!S.pubOk){S.pubOk=true;save()}
       /* recién publicado: la publicación tarda 1-2 min; vuelve a mirar sola cada 20 s durante 5 min */
       clearTimeout(liveRetryT);if(S.pubAt&&Date.now()-S.pubAt<300000&&GMSG.some(x=>isDead(x)||LIVE.get(x.code)==='nc'))liveRetryT=setTimeout(()=>{if(!document.hidden)checkLive(true)},20000)},nc=()=>put(new Map(list.map(x=>[x.code,'nc'])));
     const dir=base+'/'+INVDIR+'/'+sl+'/';let r;try{r=await fetch(dir+'familias.json?t='+Date.now(),{cache:'no-store'})}catch(e){nc();return}
@@ -1189,9 +1190,9 @@ function checkLive(force){const base=siteBase(),sl=pslug();if(!base||!GMSG.lengt
     const allNo=head.length>0&&[...res.values()].every(v=>v==='falta');rest.forEach(x=>res.set(x.code,allNo?'falta':'nc'));put(res)},force?0:500)}
 function isDead(x){const v=x&&x.code?LIVE.get(x.code):'';return v==='falta'||v==='cambio'}
 // Antes de enviar: bloquea si el link no está publicado; si no se pudo comprobar (y nunca se publicó), pregunta una vez por sesión.
-function sendGate(list){if(PK_FORCE||!siteBase())return false;const dead=list.filter(isDead);if(dead.length){pkNeed(dead);return true}
-  if(S.pubAt)return false;const unk=list.filter(x=>{const v=LIVE.get(x.code);return !v||v==='nc'});if(unk.length){pkNeed(unk,'nc');return true}return false}
-function pkNeed(list,mode){const n=list.length,x0=list[0]||{},u=x0.link||(siteBase()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':''),who=`<b>${list.slice(0,4).map(x=>esc(x.n)).join(', ')}${n>4?' y '+(n-4)+' más':''}</b>`;
+function sendGate(list){if(!siteBase())return false;list=list.filter(x=>!PK_OK.has(x.code+'|'+famHash(x)));if(!list.length)return false;const dead=list.filter(isDead);if(dead.length){pkNeed(dead);return true}
+  if(S.pubOk)return false;const unk=list.filter(x=>{const v=LIVE.get(x.code);return !v||v==='nc'});if(unk.length){pkNeed(unk,'nc');return true}return false}
+function pkNeed(list,mode){PK_LIST=list.slice();const n=list.length,x0=list[0]||{},u=x0.link||(siteBase()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':''),who=`<b>${list.slice(0,4).map(x=>esc(x.n)).join(', ')}${n>4?' y '+(n-4)+' más':''}</b>`;
   $('#pnUrl').innerHTML=u?'Busqué: <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u.replace(/^https:\/\//,''))+'</a> (tócalo para ver qué hay).':'Conecta GitHub en el paso 2 para generar los links.';
   const chg=list.some(x=>LIVE.get(x.code)==='cambio')&&!list.some(x=>LIVE.get(x.code)==='falta');
   $('#pnTitle').textContent=mode==='nc'?'¿Ya publicaste?':'Falta publicar';
@@ -1210,6 +1211,7 @@ function updSend(){
   updShare();
   const g=parseGuests(),lg=S.guestLog||{};
   const st=guestStats(g,lg);
+  const dupN=[...new Set(g.filter(x=>x.dup).map(x=>x.n))];
   $('#guestSum').textContent=g.length?`${g.length} contactos · ${st.lug} lugares · ${g.length-st.pend} enviadas · ${st.pend} sin enviar · ${st.si} confirmaron (${st.per} personas) · ${st.no} no asisten`:'';
   $('#shortHint').textContent=pageMode()?'Los links funcionan después de tocar Publicar. Si agregas o cambias contactos, toca Publicar otra vez.':'Conecta GitHub en el paso 2 para generar los links.';
   if(!g.length&&$('#gEdit'))$('#gEdit').open=true;
@@ -1219,8 +1221,8 @@ function updSend(){
   const STL={pend:'Sin enviar',env:'Enviada',si:'Confirmó',no:'No asiste'},fd=t=>new Date(t).toLocaleString('es-PY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   $$('#gFilt [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===GFILT));
   const vis=GMSG.filter(x=>{const r=lg[gkey(x.n)]||{};return GFILT==='all'||(GFILT==='pend'?!r.sent:GFILT==='env'?!!r.sent:(r.st||'pend')===GFILT)});
-  $('#guestOut').innerHTML=(vis.length?vis.map(x=>{const r=lg[gkey(x.n)]||{},stt=r.st||'pend';
-    return `<div class="gi st-${stt}"><label class="gck" title="Incluir en el envío"><input type="checkbox" data-gsel="${esc(x.n)}"${isSel(x)?' checked':''} aria-label="Incluir a ${esc(x.n)}"></label><div><b>${esc(x.n)}</b><small>${x.ph?'+'+esc(x.ph)+(phWarn(x.ph)?' <b class="lv no" style="display:inline">⚠ revisar número</b>':''):'Sin teléfono'} ·${x.c} ${x.c>1?'lugares':'lugar'}</small><small class="glive" data-live="${esc(x.code||'')}">${liveTxt(x)}</small><small class="gst"><i>${STL[stt]}</i>${r.sent?' · enviada '+esc(fd(r.sent))+((r.cnt||1)>1?' ('+r.cnt+' veces)':''):''}</small></div>
+  $('#guestOut').innerHTML=(dupN.length?`<p class="hint" style="color:#b3261e">Hay nombres repetidos (${dupN.map(esc).join(', ')}). Agrégales un detalle para diferenciarlos (por ejemplo 'Juan Pérez (tío)'), así cada familia recibe su propio link.</p>`:'')+(vis.length?vis.map(x=>{const r=lg[gkey(x.n)]||{},stt=r.st||'pend';
+    return `<div class="gi st-${stt}"><label class="gck" title="Incluir en el envío"><input type="checkbox" data-gsel="${esc(x.n)}"${isSel(x)?' checked':''} aria-label="Incluir a ${esc(x.n)}"></label><div><b>${esc(x.n)}${x.dup?' <span class="lv no" style="font-size:12px">⚠ nombre repetido</span>':''}</b><small>${x.ph?'+'+esc(x.ph)+(phWarn(x.ph)?' <b class="lv no" style="display:inline">⚠ revisar número</b>':''):'Sin teléfono'} · ${x.c} ${x.c>1?'lugares':'lugar'}</small><small class="glive" data-live="${esc(x.code||'')}">${liveTxt(x)}</small><small class="gst"><i>${STL[stt]}</i>${r.sent?' · enviada '+esc(fd(r.sent))+((r.cnt||1)>1?' ('+r.cnt+' veces)':''):''}</small></div>
     <select data-gs="${esc(x.n)}" aria-label="Estado de ${esc(x.n)}">${[['pend','Sin enviar'],['env','Enviada'],['si','Confirmó'],['no','No asiste']].map(([v,t])=>`<option value="${v}"${v===stt?' selected':''}>${t}</option>`).join('')}</select>
     ${stt==='si'?`<input type="number" min="1" max="${x.c}" value="${esc(r.n||x.c)}" data-gn="${esc(x.n)}" aria-label="Personas confirmadas" class="gn">${S.s_sugerir?`<input class="gsong" data-gsong="${esc(x.n)}" value="${esc(r.song||'')}" placeholder="Canción" aria-label="Canción sugerida">`:''}`:''}
     ${x.link?`<a class="btn wa" data-gsend="${esc(x.code)}" href="${esc(waTo(x))}" target="_blank" rel="noopener">${r.sent?'Volver a enviar':'Enviar por WhatsApp'}</a>${SHARE_PHOTO?`<button class="btn alt" type="button" data-gshare="${esc(x.code)}" style="min-height:36px;padding:6px 10px;font-size:13px" title="Manda la portada como foto: eliges el chat en WhatsApp">Con foto</button>`:''}`:''}</div>`}).join(''):'<p class="hint">No hay contactos en este filtro.</p>')+(base?'':'<p class="hint">Conecta GitHub en el paso 2 para generar los links.</p>');
@@ -1239,7 +1241,7 @@ function famDir(st,slug,x){const k=slug+'\n'+(st.maxCupos||'')+'\n'+String(st.gu
 function pslug(){return S.pageSlug||slugify(names(S))||'mi-invitacion'}
 function pageMode(){return !!siteBase()}
 function publicLink(){return pageMode()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':''}
-const PAGE404=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Invitación no encontrada</title><script>(function(){try{var p=location.pathname,i=p.indexOf('/invitaciones/');if(i<0)return;var pre=p.slice(0,i),r=p.slice(i+14).split('/'),sl=r[0]||'',al=r[1]||'';if(!/^([/][A-Za-z0-9._~-]+)*$/.test(pre))return;if(/(^|[/])[.]+([/]|$)/.test(pre))return;if(!/^[a-z0-9-]{1,60}$/.test(sl))return;if(!al||al==='index.html')return;var to=pre+'/invitaciones/'+sl+'/',m=al.match(/^(.+)-([0-9]{1,2})$/);if(m){var nm=m[1];try{nm=decodeURIComponent(nm)}catch(e){}nm=nm.replace(/[-_]+/g,' ').replace(/^ +| +$/g,'');if(nm)to+='?invitado='+encodeURIComponent(nm)+'&cupos='+parseInt(m[2],10)}document.documentElement.style.visibility='hidden';location.replace(to)}catch(e){}})()<\/script><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px/1.5 system-ui,sans-serif;background:#f6f3fb;color:#2b2540;text-align:center;padding:24px}div{max-width:420px}h1{font:600 26px Georgia,serif;margin:0 0 10px}</style></head><body><div><h1>Esta invitación todavía no está lista</h1><p>Pídele a quien te la envió que toque Publicar y vuelve a abrir el link en un par de minutos.</p></div></body></html>`;
+const PAGE404=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Invitación no encontrada</title><script>(function(){try{var p=location.pathname,i=p.indexOf('/invitaciones/');if(i<0)return;var pre=p.slice(0,i),r=p.slice(i+14).split('/'),sl=r[0]||'',al=r[1]||'';if(!/^([/][A-Za-z0-9._~-]+)*$/.test(pre))return;if(/(^|[/])[.]+([/]|$)/.test(pre))return;if(!/^[a-z0-9-]{1,60}$/.test(sl))return;if(!al||al==='index.html')return;var m=al.match(/^(.+)-([0-9]{1,2})$/);if(!m)return;var nm=m[1];try{nm=decodeURIComponent(nm)}catch(e){}nm=nm.replace(/[-_]+/g,' ').replace(/^ +| +$/g,'');if(!nm)return;document.documentElement.style.visibility='hidden';location.replace(pre+'/invitaciones/'+sl+'/?invitado='+encodeURIComponent(nm)+'&cupos='+parseInt(m[2],10))}catch(e){}})()<\/script><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px/1.5 system-ui,sans-serif;background:#f6f3fb;color:#2b2540;text-align:center;padding:24px}div{max-width:420px}h1{font:600 26px Georgia,serif;margin:0 0 10px}</style></head><body><div><h1>Esta invitación todavía no está lista</h1><p>Pídele a quien te la envió que toque Publicar y vuelve a abrir el link en un par de minutos.</p></div></body></html>`;
 const INVDIR='invitaciones';
 function gPath(x){const n=String(x.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'Invitado';return n+'-'+Math.max(1,Math.min(50,x.c|0||1))}
 function famCodes(pages){const out=[];pages.forEach(p=>{const seen=new Set();parseGuests(p.st).forEach(x=>{let c=shortCode(p.slug,x.n);while(seen.has(c))c=c.slice(1)+'x';seen.add(c);out.push({pg:p,x,code:c})})});return out}
@@ -1289,8 +1291,8 @@ function prepCover(x){const k=famKey(x);if(COVERS_CACHE.has(k))return Promise.re
   coverChain=coverChain.then(async()=>{if(COVERS_CACHE.has(k))return;try{const b=await makeCover(x,{st});if(b)COVERS_CACHE.set(k,b)}catch(e){}markReady()});return coverChain.then(()=>COVERS_CACHE.get(k))}
 function markReady(){$$('[data-gshare]').forEach(b=>{const x=GMSG.find(g=>g.code===b.dataset.gshare);const ok=x&&COVERS_CACHE.has(famKey(x));b.classList.toggle('wait',!ok)});
   const x=QL[QI];if(x&&!$('#queue').hidden&&SHARE_PHOTO){const ok=COVERS_CACHE.has(famKey(x));$('#qShare').disabled=!ok;$('#qShare').textContent=ok?'Con foto':'Preparando la foto…'}}
-// Portadas a pedido: solo las 3 primeras por enviar (el resto se prepara al abrir la cola o al tocar "Con foto").
-let prepT=null;function prepAll(){if(!SHARE_PHOTO)return;clearTimeout(prepT);prepT=setTimeout(()=>{if(COVERS_CACHE.size>300)COVERS_CACHE.clear();GMSG.filter(isSel).slice(0,3).forEach(x=>prepCover(x));markReady()},400)}
+// "Con foto" al primer toque: prepara en segundo plano las portadas de hasta 30 familias (marcadas; si no hay, las visibles).
+let prepT=null;function prepAll(){if(!SHARE_PHOTO)return;clearTimeout(prepT);prepT=setTimeout(()=>{if(COVERS_CACHE.size>300)COVERS_CACHE.clear();{const sel=GMSG.filter(isSel);(sel.length?sel:GMSG).slice(0,30).forEach(x=>prepCover(x))}markReady()},400)}
 function openWa(x){const a=document.createElement('a');a.href=waTo(x);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 // Debe llamarse directo desde el toque del botón (sin esperas antes), para que el celular permita compartir.
 function shareFamily(x){
@@ -1340,7 +1342,7 @@ $('#ctPick').addEventListener('click',()=>{
 $('#ctFile').addEventListener('change',async e=>{const all=[];for(const f of e.target.files){const t=await f.text();all.push(...(/BEGIN:VCARD/i.test(t)?parseVcf(t):parseContactsCsv(t)))}e.target.value='';addContacts(all,'el archivo')});
 $('#guestOut').addEventListener('click',e=>{const a=e.target.closest('[data-gsend],[data-gshare]');if(!a)return;const x=GMSG.find(g=>g.code===(a.dataset.gsend||a.dataset.gshare));if(x&&sendGate([x])){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-pkneed]'))pkNeed(GMSG.filter(isDead));else if(e.target.closest('[data-lrecheck]')){LIVE.clear();paintLive();checkLive(true)}});
-$('#pnForce').addEventListener('click',()=>{PK_FORCE=true;$('#pkNeedM').hidden=true;toast('Listo: ya puedes enviar. Revisa que el link abra la invitación.')});
+$('#pnForce').addEventListener('click',()=>{PK_LIST.forEach(x=>{if(x&&x.code)PK_OK.add(x.code+'|'+famHash(x))});$('#pkNeedM').hidden=true;toast('Listo: ya puedes enviar. Revisa que el link abra la invitación.')});
 $('#pnClose').addEventListener('click',()=>{$('#pkNeedM').hidden=true});
 $('#pnCheck').addEventListener('click',async()=>{const b=$('#pnCheck');b.disabled=true;b.textContent='Verificando…';LIVE.clear();paintLive();checkLive(true);await new Promise(r=>setTimeout(r,400));
   for(let i=0;i<80&&GMSG.some(x=>x.code&&!LIVE.has(x.code));i++)await new Promise(r=>setTimeout(r,250));
