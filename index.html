@@ -446,7 +446,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
   <div class="card step">
     <div class="sth"><span class="num">4</span><div><h2>Invitados, cupos y envío por familia</h2></div></div>
-    <p class="hint">Cada familia recibe por WhatsApp la portada con su nombre, el mensaje y su link corto. Al tocarlo, se abre la invitación en su celular con su nombre y sus lugares.</p>
+    <p class="hint">Cada familia recibe por WhatsApp el mensaje con su link propio; en el chat se ve la portada con su nombre. Al tocarlo, se abre la invitación con su nombre y sus lugares. Funciona igual desde Android, iPhone o la computadora.</p>
     <div class="ct-box"><b>1 · Elige tus contactos</b>
       <div class="bar" style="justify-content:flex-start"><button class="btn" type="button" id="ctPick">Elegir de la agenda del celular</button><label class="btn alt">Importar contactos (.vcf o CSV)<input type="file" id="ctFile" accept=".vcf,.vcard,text/vcard,text/x-vcard,.csv,text/csv,.txt" multiple hidden></label></div>
       <div class="row"><label>Lugares por defecto para cada contacto agregado<input type="number" id="ctSeats" min="1" max="20" value="2" inputmode="numeric" style="max-width:120px"></label></div>
@@ -497,11 +497,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="bar" style="justify-content:flex-start;flex-direction:column;align-items:stretch"><button class="btn wa" type="button" id="ghSave">Probar y guardar</button><button class="btn alt" type="button" id="ghDel">Borrar conexión</button><button class="btn alt" type="button" id="ghClose">Cerrar</button></div>
 </div></div>
 <div id="pkNeedM" class="modal" hidden><div class="mbox">
-  <h2>La invitación no aparece en tu sitio</h2><p id="pnTxt"></p>
+  <h2 id="pnTitle">Falta publicar</h2><p id="pnTxt"></p>
   <p class="hint" id="pnUrl"></p>
-  <p>Para arreglarlo: descarga el <b>.zip para subir a Netlify</b> y súbelo en Deploys <b>sin descomprimir</b> (desde el celular, “browse to upload” → el .zip). O usa <b>Publicar</b> si ya lo conectaste.</p>
-  <p class="hint">Se publica una vez. Los contactos que agregues después funcionan sin volver a publicar; solo vuelve a publicar si cambias el diseño o los datos de la invitación.</p>
-  <div class="bar" style="justify-content:flex-start;flex-direction:column;align-items:stretch"><button class="btn" type="button" id="pnPkg">Descargar .zip para subir a Netlify</button><button class="btn wa" type="button" id="pnCheck">Ya lo subí: verificar</button><button class="btn alt" type="button" id="pnPub">Publicar (GitHub)</button><button class="btn alt" type="button" id="pnForce">Enviar igual</button><button class="btn alt" type="button" id="pnClose">Cerrar</button></div>
+  <p>Toca Publicar: sube la invitación y los links de todas las familias. Tarda 1-2 minutos.</p>
+  <p class="hint">Si agregas o cambias contactos (nombre o lugares), toca Publicar otra vez antes de enviarles.</p>
+  <div class="bar" style="justify-content:flex-start;flex-direction:column;align-items:stretch"><button class="btn wa" type="button" id="pnPub">Publicar ahora</button><button class="btn" type="button" id="pnCheck">Ya publiqué: verificar</button><button class="btn alt" type="button" id="pnForce">Enviar igual</button><button class="btn alt" type="button" id="pnClose">Cerrar</button></div>
 </div></div>
 <div id="ctModal" class="modal" hidden><div class="mbox">
   <h2>Abrir la agenda de contactos</h2>
@@ -521,7 +521,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </div></div>
 <div id="queue" class="modal" hidden><div class="mbox">
   <p class="hint" id="qProg"></p><div class="qhead"><img id="qImg" alt="Portada de esta familia"><div><h2 id="qName"></h2><p class="hint" id="qInfo"></p></div></div><div class="out" id="qMsg"></div>
-  <div class="bar" style="justify-content:flex-start"><button class="btn big wa" id="qShare" type="button" hidden>Enviar foto + mensaje</button><a class="btn wa" id="qGo" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
+  <div class="bar" style="justify-content:flex-start"><a class="btn big wa" id="qGo" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn alt" id="qShare" type="button" hidden>Con foto</button></div>
   <div class="bar" style="justify-content:flex-start"><button class="btn alt" id="qPrev" type="button">← Anterior</button><button class="btn alt" id="qSkip" type="button">Saltar →</button><button class="btn alt" id="qClose" type="button">Terminar</button></div>
   <p class="hint" id="qHelp"></p>
 </div></div>
@@ -746,12 +746,16 @@ function inviteRuntime(){
   /* sobre: se abre por CSS aunque falle el JS; aquí solo inicia la música */
   var ov=$('ov');if(ov)ov.addEventListener('click',function(){play();setTimeout(function(){safe(function(){ov.parentNode.removeChild(ov)})},2600)});
   /* invitado por link */
-  var CUP=0;
-  var QS=(location.search+'&'+location.hash.replace(/^#/,''));try{QS=decodeURIComponent(QS)}catch(e){}
-  safe(function(){if(/(?:^|[?&])invitado=/.test(QS))return;var pm=location.pathname.match(/^\/(?:invitaciones\/[^\/]+|(?!invitaciones\/|i\/|r\/)[^\/]+)\/([^\/]+?)-(\d{1,2})\/?(?:index\.html)?$/);if(!pm)return;
-    var nm=pm[1];try{nm=decodeURIComponent(nm)}catch(e){}nm=nm.replace(/[-_]+/g,' ').replace(/\s+/g,' ').replace(/^\s|\s$/g,'');if(nm)QS+='&invitado='+nm+'&cupos='+pm[2]});
-  safe(function(){var c=QS.match(/(?:^|[?&])cupos=(\d+)/);if(c)CUP=Math.max(1,Math.min(50,parseInt(c[1],10)))});
-  safe(function(){var m=QS.match(/(?:^|[?&])invitado=([^&#]*)/);if(!m)return;var inv=m[1].replace(/\+/g,' ');try{inv=decodeURIComponent(inv)}catch(e){}
+  var CUP=0,P={};
+  /* parámetros: ?invitado=…&cupos=… (y también en #…); cada clave y valor se decodifica por separado, así "Pedro & Ana" (%26) no se corta */
+  function qsAdd(s){s=String(s||'').replace(/^[?#]/,'');if(!s)return;var a=s.split('&');for(var i=0;i<a.length;i++){if(!a[i])continue;var j=a[i].indexOf('='),k=(j<0?a[i]:a[i].slice(0,j)).replace(/\+/g,' '),v=(j<0?'':a[i].slice(j+1)).replace(/\+/g,' ');
+    try{k=decodeURIComponent(k)}catch(e){}try{v=decodeURIComponent(v)}catch(e){}if(k&&!Object.prototype.hasOwnProperty.call(P,k))P[k]=v}}
+  safe(function(){qsAdd(location.search)});safe(function(){qsAdd(location.hash)});
+  /* respaldo: links viejos …/invitaciones/<slug>/<Nombre-N>/ (acepta subruta delante, p. ej. /app_invitaciones/…) */
+  safe(function(){if(P.invitado!==undefined)return;var p=location.pathname,pm=p.match(/\/invitaciones\/[^\/]+\/([^\/]+?)-(\d{1,2})\/?(?:index\.html)?$/);if(!pm&&p.indexOf('/invitaciones/')<0)pm=p.match(/^\/(?!invitaciones\/|i\/|r\/)[^\/]+\/([^\/]+?)-(\d{1,2})\/?(?:index\.html)?$/);if(!pm)return;
+    var nm=pm[1];try{nm=decodeURIComponent(nm)}catch(e){}nm=nm.replace(/[-_]+/g,' ').replace(/\s+/g,' ').replace(/^\s|\s$/g,'');if(nm){P.invitado=nm;if(P.cupos===undefined)P.cupos=pm[2]}});
+  safe(function(){var c=String(P.cupos||'').match(/^\s*(\d+)/);if(c)CUP=Math.max(1,Math.min(50,parseInt(c[1],10)))});
+  safe(function(){if(P.invitado===undefined)return;var inv=String(P.invitado).replace(/\s+/g,' ').replace(/^\s|\s$/g,'').slice(0,80);if(!inv)return;
     var g=$('greet');if(g){g.textContent='Querido/a '+inv;g.hidden=false;g.style.display='block'}each('.rn',function(n){n.value=inv})});
   /* compartir el link directo (solo si está publicada en un servidor) */
   safe(function(){var a=$('shr');if(!a||!/^https?:/.test(location.protocol))return;var url=location.href.split('?')[0].split('#')[0];
@@ -1158,20 +1162,41 @@ $('#dlCover').addEventListener('click',async()=>{if(!coverBlob)await makeCover(n
 $('#cpImg').addEventListener('click',async()=>{if(!coverBlob)await makeCover();try{await navigator.clipboard.write([new ClipboardItem({'image/png':coverBlob})]);toast('Imagen copiada: pégala en WhatsApp')}catch(e){toast('Tu navegador no deja copiar imágenes: usa “Descargar portada”')}});
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t==='enviar'){queueCover();updLink();if(typeof pageDefaults==='function')pageDefaults()}}));
 function updShare(){$('#waShare').href='https://wa.me/?text='+encodeURIComponent($('#bcast').value)}
-const LIVE=new Map();let liveT=null,liveRun=0,LIVE_OK=null;
-function liveSame(){const b=shortOrigin();if(!b)return false;try{return new URL(b).origin===location.origin}catch(e){return false}}
-function liveTxt(x){if(!x.code)return '';const v=LIVE.get(x.code);return v===true?'<b class="lv ok">✔ Link activo</b>':v===false?'<b class="lv no">✖ Invitación sin publicar: toca Publicar</b>':liveSame()?'<b class="lv">Verificando link…</b>':''}
+const LIVE=new Map();let liveT=null,liveRun=0,LIVE_J=null,LIVE_K='',LIVE_AT=0,PK_FORCE=false,liveRetryT=null;
+// familias.json publicado → estado de cada familia: 'ok' | 'cambio' (cambió nombre/lugares) | 'falta'
+function liveFromJson(j,list){const f=(j&&typeof j.f==='object'&&j.f)||{},o=new Map();(list||[]).forEach(x=>{if(!x||!x.code)return;const h=Object.prototype.hasOwnProperty.call(f,x.code)?f[x.code]:undefined;o.set(x.code,h===undefined?'falta':h===famHash(x)?'ok':'cambio')});return o}
+function liveTxt(x){if(!x.code||!siteBase())return '';const v=LIVE.get(x.code);return v==='ok'?'<b class="lv ok">✔ Link activo</b>':v==='falta'?'<b class="lv no">✖ Sin publicar: toca Publicar</b>':v==='cambio'?'<b class="lv no">✖ Cambió: toca Publicar</b>':v==='nc'?'<b class="lv">No pude comprobar el link</b>':'<b class="lv">Verificando…</b>'}
 function paintLive(){$$('#guestOut [data-live]').forEach(e=>{const x=GMSG.find(g=>g.code===e.dataset.live);if(x)e.innerHTML=liveTxt(x)});
-  const el=$('#liveSum');if(!el)return;if(!liveSame()||!GMSG.length){el.hidden=true;return}
-  const bad=GMSG.filter(x=>x.code&&LIVE.get(x.code)===false),ok=GMSG.filter(x=>LIVE.get(x.code)===true).length;
+  const el=$('#liveSum');if(!el)return;if(!siteBase()||!GMSG.length){el.hidden=true;return}
+  const bad=GMSG.filter(isDead),ok=GMSG.filter(x=>LIVE.get(x.code)==='ok').length,nc=GMSG.filter(x=>LIVE.get(x.code)==='nc').length;
   el.hidden=false;el.className='livesum '+(bad.length?'no':ok===GMSG.length?'ok':'');
-  el.innerHTML=bad.length?`<b>La invitación todavía no está publicada en tu sitio</b>, por eso los links no abrirían. Toca <b>Publicar</b> en el paso 2 antes de enviar. <button class="btn alt" type="button" data-pkneed>Publicar ahora</button>`:ok===GMSG.length?'✔ La invitación está publicada: todos los links funcionan, también los de contactos que agregues después.':'Verificando los links en tu sitio…'}
-function checkLive(force){if(!liveSame())return;clearTimeout(liveT);liveT=setTimeout(async()=>{const run=++liveRun,base=shortOrigin();
-  const seenC=new Set();for(const x of GMSG.slice()){if(!x.code||seenC.has(x.code)||(!force&&LIVE.has(x.code)))continue;seenC.add(x.code);try{let r=await fetch(base+'/'+INVDIR+'/'+x.code+'/index.html',{method:'HEAD',cache:'no-store'});if(!r.ok)r=await fetch(base+'/i/'+x.code+'/index.html',{method:'HEAD',cache:'no-store'});if(run!==liveRun)return;LIVE.set(x.code,r.ok)}catch(e){}paintLive()}
-  paintLive()},force?0:500)}
-function isDead(x){return !!(x&&x.code&&LIVE.get(x.code)===false)}
-function pkNeed(list){const n=list.length;{const u=siteBase()+'/'+INVDIR+'/'+pslug()+'/';$('#pnUrl').innerHTML='Busqué en: <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u.replace(/^https:\/\//,''))+'</a> (tócalo para ver qué hay).'}$('#pnTxt').innerHTML=`Esta invitación todavía no está publicada en tu sitio. Si envías el link de <b>${list.slice(0,4).map(x=>esc(x.n)).join(', ')}${n>4?' y '+(n-4)+' más':''}</b> ahora, no abrirá.`;$('#pkNeedM').hidden=false}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&liveSame()&&GMSG.some(isDead)){LIVE.clear();checkLive(true)}});
+  el.innerHTML=bad.length?`<b>${bad.length===GMSG.length?'Falta publicar la invitación':'Faltan publicar '+bad.length+' de '+GMSG.length+' links'}</b>: esos links todavía no abrirían. Toca <b>Publicar</b> antes de enviar (tarda 1-2 minutos). <button class="btn alt" type="button" data-pkneed>Publicar ahora</button>`:ok===GMSG.length?'✔ Todo publicado: todos los links funcionan.':nc?'No pude comprobar si los links están publicados (sin conexión o el navegador no dejó revisar). <button class="btn alt" type="button" data-lrecheck>Volver a verificar</button>':'Verificando los links en tu sitio…'}
+async function liveHead(u){try{let r=await fetch(u,{method:'HEAD',cache:'no-store'});if(r.status===405||r.status===501)r=await fetch(u,{cache:'no-store'});return r.ok?'ok':r.status===404?'falta':'nc'}catch(e){return 'nc'}}
+// Un fetch por invitación a familias.json (GitHub Pages responde con CORS *: funciona desde cualquier origen). Si no existe, revisa carpeta por carpeta (máx. 40).
+function checkLive(force){const base=siteBase(),sl=pslug();if(!base||!GMSG.length)return;const key=base+'|'+sl;if(key!==LIVE_K){LIVE_K=key;LIVE.clear();LIVE_J=null}
+  if(!force&&LIVE_J){liveFromJson(LIVE_J,GMSG).forEach((v,k)=>LIVE.set(k,v));paintLive();return}
+  if(!force&&GMSG.every(x=>!x.code||LIVE.has(x.code)))return;
+  clearTimeout(liveT);liveT=setTimeout(async()=>{const run=++liveRun,list=GMSG.filter(x=>x.code&&(force||!LIVE.has(x.code)));if(!list.length)return;LIVE_AT=Date.now();
+    const put=m=>{if(run!==liveRun)return;m.forEach((v,k)=>LIVE.set(k,v));paintLive();
+      /* recién publicado: la publicación tarda 1-2 min; vuelve a mirar sola cada 20 s durante 5 min */
+      clearTimeout(liveRetryT);if(S.pubAt&&Date.now()-S.pubAt<300000&&GMSG.some(x=>isDead(x)||LIVE.get(x.code)==='nc'))liveRetryT=setTimeout(()=>{if(!document.hidden)checkLive(true)},20000)},nc=()=>put(new Map(list.map(x=>[x.code,'nc'])));
+    const dir=base+'/'+INVDIR+'/'+sl+'/';let r;try{r=await fetch(dir+'familias.json?t='+Date.now(),{cache:'no-store'})}catch(e){nc();return}
+    if(run!==liveRun)return;
+    if(r.ok){let j=null;try{j=await r.json()}catch(e){}if(!j||typeof j.f!=='object'||!j.f){nc();return}if(run!==liveRun)return;LIVE_J=j;put(liveFromJson(j,GMSG));return}
+    if(r.status!==404){nc();return}
+    LIVE_J=null;const head=list.slice(0,40),rest=list.slice(40),res=new Map();
+    for(let i=0;i<head.length;i+=6){const part=head.slice(i,i+6),st=await Promise.all(part.map(x=>liveHead(dir+x.code+'/index.html?t='+Date.now())));if(run!==liveRun)return;part.forEach((x,k)=>res.set(x.code,st[k]));put(res)}
+    const allNo=head.length>0&&[...res.values()].every(v=>v==='falta');rest.forEach(x=>res.set(x.code,allNo?'falta':'nc'));put(res)},force?0:500)}
+function isDead(x){const v=x&&x.code?LIVE.get(x.code):'';return v==='falta'||v==='cambio'}
+// Antes de enviar: bloquea si el link no está publicado; si no se pudo comprobar (y nunca se publicó), pregunta una vez por sesión.
+function sendGate(list){if(PK_FORCE||!siteBase())return false;const dead=list.filter(isDead);if(dead.length){pkNeed(dead);return true}
+  if(S.pubAt)return false;const unk=list.filter(x=>{const v=LIVE.get(x.code);return !v||v==='nc'});if(unk.length){pkNeed(unk,'nc');return true}return false}
+function pkNeed(list,mode){const n=list.length,x0=list[0]||{},u=x0.link||(siteBase()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':''),who=`<b>${list.slice(0,4).map(x=>esc(x.n)).join(', ')}${n>4?' y '+(n-4)+' más':''}</b>`;
+  $('#pnUrl').innerHTML=u?'Busqué: <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u.replace(/^https:\/\//,''))+'</a> (tócalo para ver qué hay).':'Conecta GitHub en el paso 2 para generar los links.';
+  const chg=list.some(x=>LIVE.get(x.code)==='cambio')&&!list.some(x=>LIVE.get(x.code)==='falta');
+  $('#pnTitle').textContent=mode==='nc'?'¿Ya publicaste?':'Falta publicar';
+  $('#pnTxt').innerHTML=mode==='nc'?`No pude comprobar si la invitación está publicada (sin conexión o el navegador no dejó revisar). Si todavía no tocaste Publicar, el link de ${who} no abrirá.`:chg?`Cambiaste el nombre o los lugares de ${who} después de publicar. Toca Publicar para que su link muestre los datos nuevos.`:`Falta publicar el link de ${who}. Si lo envías ahora, no abrirá.`;$('#pkNeedM').hidden=false}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&siteBase()&&Date.now()-LIVE_AT>4000&&GMSG.some(x=>isDead(x)||LIVE.get(x.code)==='nc')){LIVE.clear();checkLive(true)}});
 let GFILT='all',SEL=null;const qn=x=>x.n.length>22?x.n.slice(0,21)+'…':x.n;
 function isSel(x){if(SEL)return SEL.has(gkey(x.n));const r=(S.guestLog||{})[gkey(x.n)]||{};return !r.sent}
 function selSet(){if(!SEL)SEL=new Set(parseGuests().filter(isSel).map(x=>gkey(x.n)));return SEL}
@@ -1186,22 +1211,22 @@ function updSend(){
   const g=parseGuests(),lg=S.guestLog||{};
   const st=guestStats(g,lg);
   $('#guestSum').textContent=g.length?`${g.length} contactos · ${st.lug} lugares · ${g.length-st.pend} enviadas · ${st.pend} sin enviar · ${st.si} confirmaron (${st.per} personas) · ${st.no} no asisten`:'';
-  $('#shortHint').textContent=pageMode()?'Los links funcionan después de tocar Publicar en el paso 2. Los contactos que agregues después ya funcionan sin volver a publicar.':'';
+  $('#shortHint').textContent=pageMode()?'Los links funcionan después de tocar Publicar. Si agregas o cambias contactos, toca Publicar otra vez.':'Conecta GitHub en el paso 2 para generar los links.';
   if(!g.length&&$('#gEdit'))$('#gEdit').open=true;
   if(!g.length){$('#guestOut').innerHTML='<p class="hint">Elige contactos de la agenda o escribe la lista.</p>';GMSG=[];$('#qStart').textContent='Enviar a todos, uno por uno';$('#qStart').disabled=true;return}
-  const shortBase=shortOrigin(),fullBase=pageMode()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':url;const CM=new Map(famCodes([{st:S,slug:pslug()}]).map(f=>[gkey(f.x.n),f.code]));GMSG=g.map(x=>{const code=CM.get(gkey(x.n))||shortCode(pslug(),x.n);const link=url?(shortBase?`${shortBase}/${INVDIR}/${pslug()}/${gPath(x)}/`:`${fullBase}${(fullBase.includes('#')||fullBase.includes('?'))?'&':'?'}invitado=${encodeURIComponent(x.n)}&cupos=${x.c}`):'';
-    const msg=`Hola ${x.n} 💌\n${S.titulo} – ${names(S)}\n📅 ${F.d} · ${F.h}\nReservamos ${x.c} ${x.c>1?'lugares':'lugar'} para ti.\nMira la invitación y confirma aquí:\n${link||'(link pendiente)'}`;return{...x,link,msg,code:shortBase?pslug():''}});
+  const base=siteBase(),sl=pslug();GMSG=g.map(x=>{const code=famDir(S,sl,x);const link=base?`${base}/${INVDIR}/${sl}/${code}/`:'';
+    const msg=`Hola ${x.n} 💌\n${S.titulo} – ${names(S)}\n📅 ${F.d} · ${F.h}\nReservamos ${x.c} ${x.c>1?'lugares':'lugar'} para ti.\nMira la invitación y confirma aquí:\n${link||'(conecta GitHub en el paso 2)'}`;return{...x,link,msg,code}});
   const STL={pend:'Sin enviar',env:'Enviada',si:'Confirmó',no:'No asiste'},fd=t=>new Date(t).toLocaleString('es-PY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   $$('#gFilt [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===GFILT));
   const vis=GMSG.filter(x=>{const r=lg[gkey(x.n)]||{};return GFILT==='all'||(GFILT==='pend'?!r.sent:GFILT==='env'?!!r.sent:(r.st||'pend')===GFILT)});
   $('#guestOut').innerHTML=(vis.length?vis.map(x=>{const r=lg[gkey(x.n)]||{},stt=r.st||'pend';
-    return `<div class="gi st-${stt}"><label class="gck" title="Incluir en el envío"><input type="checkbox" data-gsel="${esc(x.n)}"${isSel(x)?' checked':''} aria-label="Incluir a ${esc(x.n)}"></label><div><b>${esc(x.n)}</b><small>${x.ph?'+'+esc(x.ph):'Sin teléfono'} · ${x.c} ${x.c>1?'lugares':'lugar'}</small><small class="glive" data-live="${esc(x.code||'')}">${liveTxt(x)}</small><small class="gst"><i>${STL[stt]}</i>${r.sent?' · enviada '+esc(fd(r.sent))+((r.cnt||1)>1?' ('+r.cnt+' veces)':''):''}</small></div>
+    return `<div class="gi st-${stt}"><label class="gck" title="Incluir en el envío"><input type="checkbox" data-gsel="${esc(x.n)}"${isSel(x)?' checked':''} aria-label="Incluir a ${esc(x.n)}"></label><div><b>${esc(x.n)}</b><small>${x.ph?'+'+esc(x.ph)+(phWarn(x.ph)?' <b class="lv no" style="display:inline">⚠ revisar número</b>':''):'Sin teléfono'} ·${x.c} ${x.c>1?'lugares':'lugar'}</small><small class="glive" data-live="${esc(x.code||'')}">${liveTxt(x)}</small><small class="gst"><i>${STL[stt]}</i>${r.sent?' · enviada '+esc(fd(r.sent))+((r.cnt||1)>1?' ('+r.cnt+' veces)':''):''}</small></div>
     <select data-gs="${esc(x.n)}" aria-label="Estado de ${esc(x.n)}">${[['pend','Sin enviar'],['env','Enviada'],['si','Confirmó'],['no','No asiste']].map(([v,t])=>`<option value="${v}"${v===stt?' selected':''}>${t}</option>`).join('')}</select>
     ${stt==='si'?`<input type="number" min="1" max="${x.c}" value="${esc(r.n||x.c)}" data-gn="${esc(x.n)}" aria-label="Personas confirmadas" class="gn">${S.s_sugerir?`<input class="gsong" data-gsong="${esc(x.n)}" value="${esc(r.song||'')}" placeholder="Canción" aria-label="Canción sugerida">`:''}`:''}
-    ${x.link?(CAN_SHARE_FILES?`<button class="btn wa" type="button" data-gshare="${esc(x.n)}">${r.sent?'Volver a enviar':'Enviar'}</button>`:`<a class="btn wa" data-gsend="${esc(x.n)}" href="${esc(waTo(x))}" target="_blank" rel="noopener">${r.sent?'Volver a enviar':'Enviar'}</a>`):''}</div>`}).join(''):'<p class="hint">No hay contactos en este filtro.</p>')+(url?'':'<p class="hint">Escribe la dirección de tu sitio en el paso 2 para generar los links.</p>');
+    ${x.link?`<a class="btn wa" data-gsend="${esc(x.code)}" href="${esc(waTo(x))}" target="_blank" rel="noopener">${r.sent?'Volver a enviar':'Enviar por WhatsApp'}</a>${SHARE_PHOTO?`<button class="btn alt" type="button" data-gshare="${esc(x.code)}" style="min-height:36px;padding:6px 10px;font-size:13px" title="Manda la portada como foto: eliges el chat en WhatsApp">Con foto</button>`:''}`:''}</div>`}).join(''):'<p class="hint">No hay contactos en este filtro.</p>')+(base?'':'<p class="hint">Conecta GitHub en el paso 2 para generar los links.</p>');
   paintLive();checkLive();
   const ns=GMSG.filter(isSel).length;$('#qStart').textContent=ns?`Enviar a ${ns===GMSG.length?'todos':ns+' seleccionados'}, uno por uno`:'Marca a quién enviar';$('#qStart').disabled=!ns;
-  if(url)prepAll();
+  if(base)prepAll();
 }
 function shortCode(slug,name){let h=2166136261;const t=String(slug)+'|'+gkey(name);for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36).padStart(6,'0').slice(-6)}
 /* contrato GitHub Pages: dirección del sitio, subruta base, carpeta y huella de cada familia */
@@ -1210,23 +1235,25 @@ function siteBase(){let v=(($('#siteUrl')||{}).value||'').trim();if(!v){const c=
 function basePath(){try{return new URL(siteBase()).pathname.replace(/\/+$/,'')}catch(e){return''}}
 function famHash(x){return shortCode(gkey(x.n)+'|'+(x.c|0),'h')}
 const FAMDIR_MEMO=new Map();
-function famDir(st,slug,x){const k=slug+'\n'+(st.maxCupos||'')+'\n'+String(st.guests||'');let m=FAMDIR_MEMO.get(k);if(!m){if(FAMDIR_MEMO.size>20)FAMDIR_MEMO.clear();m=new Map(famCodes([{st,slug}]).map(f=>[gkey(f.x.n),f.code]));FAMDIR_MEMO.set(k,m)}return m.get(gkey(x.n))||shortCode(slug,x.n)}
+function famDir(st,slug,x){const k=slug+'\n'+(st.maxCupos||'')+'\n'+String(st.guests||'');let m=FAMDIR_MEMO.get(k);if(!m){if(FAMDIR_MEMO.size>20)FAMDIR_MEMO.clear();m=new Map(famCodes([{st,slug}]).map(f=>[gkey(f.x.n)+'#'+(f.x.dup|0),f.code]));FAMDIR_MEMO.set(k,m)}return m.get(gkey(x.n)+'#'+(x.dup|0))||shortCode(slug,x.n)}
 function pslug(){return S.pageSlug||slugify(names(S))||'mi-invitacion'}
 function pageMode(){return !!siteBase()}
 function publicLink(){return pageMode()?siteBase()+'/'+INVDIR+'/'+pslug()+'/':''}
-function shortOrigin(){return pageMode()?siteBase():''}
-const PAGE404=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Invitación no encontrada</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px/1.5 system-ui,sans-serif;background:#f6f3fb;color:#2b2540;text-align:center;padding:24px}div{max-width:420px}h1{font:600 26px Georgia,serif;margin:0 0 10px}</style></head><body><div><h1>Esta invitación todavía no está lista</h1><p>El link es correcto, pero quien te lo envió aún no terminó de publicarlo. Vuelve a abrirlo en un rato o avísale para que lo revise.</p></div></body></html>`;
-const INVDIR='invitaciones',REDIRECTS='# Creador de invitaciones: cada carpeta dentro de /invitaciones es una invitación\n/invitaciones/:slug/*  /invitaciones/:slug/index.html  200\n/:slug/*  /invitaciones/:slug/index.html  200\n/:slug  /invitaciones/:slug/  301\n';
-function redirectsFor(){return REDIRECTS}
+const PAGE404=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Invitación no encontrada</title><script>(function(){try{var p=location.pathname,i=p.indexOf('/invitaciones/');if(i<0)return;var pre=p.slice(0,i),r=p.slice(i+14).split('/'),sl=r[0]||'',al=r[1]||'';if(!/^([/][A-Za-z0-9._~-]+)*$/.test(pre))return;if(/(^|[/])[.]+([/]|$)/.test(pre))return;if(!/^[a-z0-9-]{1,60}$/.test(sl))return;if(!al||al==='index.html')return;var to=pre+'/invitaciones/'+sl+'/',m=al.match(/^(.+)-([0-9]{1,2})$/);if(m){var nm=m[1];try{nm=decodeURIComponent(nm)}catch(e){}nm=nm.replace(/[-_]+/g,' ').replace(/^ +| +$/g,'');if(nm)to+='?invitado='+encodeURIComponent(nm)+'&cupos='+parseInt(m[2],10)}document.documentElement.style.visibility='hidden';location.replace(to)}catch(e){}})()<\/script><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px/1.5 system-ui,sans-serif;background:#f6f3fb;color:#2b2540;text-align:center;padding:24px}div{max-width:420px}h1{font:600 26px Georgia,serif;margin:0 0 10px}</style></head><body><div><h1>Esta invitación todavía no está lista</h1><p>Pídele a quien te la envió que toque Publicar y vuelve a abrir el link en un par de minutos.</p></div></body></html>`;
+const INVDIR='invitaciones';
 function gPath(x){const n=String(x.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'Invitado';return n+'-'+Math.max(1,Math.min(50,x.c|0||1))}
-function famCodes(pages){const seen=new Set(),out=[];pages.forEach(p=>parseGuests(p.st).forEach(x=>{let c=shortCode(p.slug,x.n);while(seen.has(c))c=c.slice(1)+'x';seen.add(c);out.push({pg:p,x,code:c})}));return out}
-function famPage(st,site,slug,x,self,img){const nm=names(st),F=fechaTxt(st.fecha),target=`/${INVDIR}/${slug}/?invitado=${encodeURIComponent(x.n)}&cupos=${x.c}`,url=`${site}/${self}/`,lug=x.c+(x.c>1?' lugares reservados':' lugar reservado');
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc('Para '+x.n+' | '+(st.titulo||'')+' '+nm)}</title>
-<meta property="og:title" content="${esc('Para: '+x.n)}"><meta property="og:description" content="${esc([(st.titulo||'')+' '+nm,F.d,lug].filter(Boolean).join('. '))}">
-<meta property="og:image" content="${esc(site+'/'+(img||self)+'/p.jpg')}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="800"><meta property="og:image:height" content="800"><meta property="og:type" content="website"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
+function famCodes(pages){const out=[];pages.forEach(p=>{const seen=new Set();parseGuests(p.st).forEach(x=>{let c=shortCode(p.slug,x.n);while(seen.has(c))c=c.slice(1)+'x';seen.add(c);out.push({pg:p,x,code:c})})});return out}
+// Página de cada familia (GitHub Pages no aplica _redirects): vista previa "Para: X" en WhatsApp y salto a la invitación con su nombre y lugares. dir='invitaciones/<slug>/<famDir>'
+function famPage(st,site,slug,x,dir){const nm=names(st),F=fechaTxt(st.fecha),lug=x.c+(x.c>1?' lugares reservados':' lugar reservado');let bp='';try{bp=new URL(site).pathname.replace(/\/+$/,'')}catch(e){}
+  const target=`${bp}/${INVDIR}/${slug}/?invitado=${encodeURIComponent(x.n)}&cupos=${x.c}`,url=`${site}/${dir}/`,img=`${site}/${dir}/p.jpg`,tit=((st.titulo||'')+' '+nm).trim();
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc('Para '+x.n+' | '+tit)}</title>
+<meta property="og:title" content="${esc('Para: '+x.n)}"><meta property="og:description" content="${esc([tit,F.d,lug].filter(Boolean).join('. '))}"><meta name="description" content="${esc([tit,F.d,lug].filter(Boolean).join('. '))}">
+<meta property="og:image" content="${esc(img)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="800"><meta property="og:image:height" content="800"><meta property="og:type" content="website"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
 <script>location.replace(${JSON.stringify(target).replace(/</g,'\\u003c')})<\/script></head><body style="font:17px system-ui;text-align:center;padding:40px"><p><a href="${esc(target)}">Abrir la invitación</a></p></body></html>`}
+// JPEG 800x800 para la vista previa de WhatsApp: siempre ≤ 300 KB
 async function famPreview(st,x){try{const b=await makeCover(x,{st:{...DEF,...st,coverFmt:'c'},blobOnly:!x});if(!b)return null;const u=URL.createObjectURL(b);const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
-  const c=document.createElement('canvas');c.width=c.height=800;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,800,800);g.drawImage(img,0,0,800,800);URL.revokeObjectURL(u);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))}catch(e){return null}}
+  const c=document.createElement('canvas');c.width=c.height=800;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,800,800);g.drawImage(img,0,0,800,800);URL.revokeObjectURL(u);const jpg=q=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+  let out=await jpg(.82);for(const q of [.7,.6])if(out&&out.size>290000)out=await jpg(q);return out}catch(e){return null}}
 const waTo=x=>`https://wa.me/${x.ph||''}?text=${encodeURIComponent(x.msg)}`;
 const gkey=n=>String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 function guestStats(g,lg){const o={lug:0,env:0,si:0,no:0,pend:0,per:0};g.forEach(x=>{o.lug+=x.c;const r=lg[gkey(x.n)]||{},t=r.st||'pend';if(t!=='pend')o.env++;if(t==='si'){o.si++;o.per+=+r.n||x.c}else if(t==='no')o.no++;else if(t==='pend')o.pend++});return o}
@@ -1237,13 +1264,13 @@ $('#guestOut').addEventListener('change',e=>{const t=e.target;if(t.dataset.gs){c
 let QL=[],QI=0;
 function qShow(){if(!QL.length)return;QI=Math.max(0,Math.min(QI,QL.length-1));const x=QL[QI],r=(S.guestLog||{})[gkey(x.n)]||{};
   $('#qProg').textContent=`Contacto ${QI+1} de ${QL.length}`;$('#qName').textContent=x.n;
-  $('#qInfo').textContent=`${x.c} ${x.c>1?'lugares':'lugar'}${x.ph?' · +'+x.ph:' · sin teléfono'}${r.sent?' · ya enviada':''}`;
-  $('#qMsg').textContent=x.msg;$('#qGo').href=waTo(x);$('#qGo').textContent=CAN_SHARE_FILES?'Abrir su chat (solo mensaje)':'Enviar por WhatsApp a '+qn(x);$('#qGo').classList.toggle('alt',CAN_SHARE_FILES);$('#qGo').classList.toggle('wa',!CAN_SHARE_FILES);$('#qShare').hidden=!CAN_SHARE_FILES;$('#qShare').textContent='Enviar foto + mensaje a '+qn(x);$('#qImg').removeAttribute('src');
-  $('#qHelp').textContent=CAN_SHARE_FILES?'Toca “Enviar foto + mensaje”, elige WhatsApp y luego a '+qn(x)+(x.ph?' (+'+x.ph+')':'')+'. Va la portada con su nombre y el mensaje con su link corto. Si el mensaje no aparece, mantén presionado y pega: ya está copiado. Al volver, pasa sola a la siguiente familia.':'Toca “Enviar por WhatsApp”: se abre su chat con el mensaje y su link corto, y WhatsApp muestra la portada con su nombre. Envía, vuelve aquí y sigue con la siguiente familia.';$('#qPrev').disabled=QI===0;$('#qSkip').disabled=QI>=QL.length-1;
-  prepCover(x).then(b=>{if(b&&QL[QI]===x){const im=$('#qImg');if(im._u)URL.revokeObjectURL(im._u);im._u=URL.createObjectURL(b);im.src=im._u}});if(CAN_SHARE_FILES&&QL[QI+1])prepCover(QL[QI+1]);markReady()}
-$('#qStart').addEventListener('click',()=>{if(!publicLink()){toast('Primero genera la página de la invitación');$('#pkGen').scrollIntoView({behavior:'smooth',block:'center'});return}
-  {const dead=GMSG.filter(x=>isSel(x)&&isDead(x));if(dead.length){pkNeed(dead);return}}
-  updSend();const lg=S.guestLog||{};QL=GMSG.filter(isSel);QI=0;if(!QL.length){toast(GMSG.length?'Marca al menos un contacto':'Agrega contactos primero');return}$('#queue').hidden=false;qShow()});
+  $('#qInfo').textContent=`${x.c} ${x.c>1?'lugares':'lugar'}${x.ph?' · +'+x.ph+(phWarn(x.ph)?' (⚠ revisar número)':''):' · sin teléfono'}${r.sent?' · ya enviada':''}`;
+  $('#qMsg').textContent=x.msg;$('#qGo').href=waTo(x);$('#qGo').textContent=(r.sent?'Volver a enviar a ':'Enviar por WhatsApp a ')+qn(x);$('#qShare').hidden=!SHARE_PHOTO;$('#qShare').textContent='Con foto';$('#qImg').removeAttribute('src');
+  $('#qHelp').textContent='Se abre el chat de '+qn(x)+' con el mensaje y su link; WhatsApp muestra la portada con su nombre. Toca Enviar y vuelve aquí.'+(x.ph?'':' No tiene teléfono: elige el chat en WhatsApp.')+(SHARE_PHOTO?' “Con foto” manda la portada como imagen y tú eliges el chat'+(IS_IOS?' (si el texto no aparece, pégalo: ya está copiado).':'.'):'');$('#qPrev').disabled=QI===0;$('#qSkip').disabled=QI>=QL.length-1;
+  prepCover(x).then(b=>{if(b&&QL[QI]===x){const im=$('#qImg');if(im._u)URL.revokeObjectURL(im._u);im._u=URL.createObjectURL(b);im.src=im._u}});if(SHARE_PHOTO&&QL[QI+1])prepCover(QL[QI+1]);markReady()}
+$('#qStart').addEventListener('click',()=>{if(!siteBase()){toast('Primero conecta GitHub en el paso 2');const t=$('#pubGo')||$('#siteUrl');if(t)t.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(sendGate(GMSG.filter(isSel)))return;
+  updSend();QL=GMSG.filter(isSel);QI=0;if(!QL.length){toast(GMSG.length?'Marca al menos un contacto':'Agrega contactos primero');return}$('#queue').hidden=false;qShow()});
 $('#qGo').addEventListener('click',()=>{const x=QL[QI];if(!x)return;markSent(x.n);setTimeout(qNext,700)});
 $('#qSkip').addEventListener('click',()=>{if(QI<QL.length-1){QI++;qShow()}});$('#qPrev').addEventListener('click',()=>{QI--;qShow()});
 $('#qClose').addEventListener('click',()=>{$('#queue').hidden=true});
@@ -1253,14 +1280,17 @@ $('#dlCsv').addEventListener('click',()=>{updSend();if(!GMSG.length){toast('Agre
   saveFile('invitados-'+slug()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')});
 /* enviar a una familia: portada con su nombre + mensaje + link, en un solo envío */
 const CAN_SHARE_FILES=(()=>{try{return !!(window.isSecureContext&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.png',{type:'image/png'})]}))}catch(e){return false}})();
+// Igual en Android, iPhone y computadora: el envío principal siempre es wa.me (texto + link con vista previa). "Con foto" solo en celulares que comparten archivos.
+const UA=navigator.userAgent||'',IS_IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),IS_ANDROID=/Android/.test(UA),IS_MOBILE=IS_IOS||IS_ANDROID,SHARE_PHOTO=CAN_SHARE_FILES&&IS_MOBILE;
 const COVERS_CACHE=new Map();let coverChain=Promise.resolve();
 const designKey=()=>[S.coverFmt,S.portada,S.c1,S.c2,S.bg,S.ink,S.fScript,S.fBody,S.titulo,S.n1,S.n2,S.fecha,S.lugar1,S.portPos,S.tam,S.velo,(S.foto||'').length,(S.apFoto||'').length].join('|');
 const famKey=x=>designKey()+'#'+gkey(x.n)+'#'+x.c;
 function prepCover(x){const k=famKey(x);if(COVERS_CACHE.has(k))return Promise.resolve(COVERS_CACHE.get(k));const st={...S};
   coverChain=coverChain.then(async()=>{if(COVERS_CACHE.has(k))return;try{const b=await makeCover(x,{st});if(b)COVERS_CACHE.set(k,b)}catch(e){}markReady()});return coverChain.then(()=>COVERS_CACHE.get(k))}
-function markReady(){$$('[data-gshare]').forEach(b=>{const x=GMSG.find(g=>g.n===b.dataset.gshare);const ok=x&&COVERS_CACHE.has(famKey(x));b.classList.toggle('wait',!ok)});void 0;
-  const x=QL[QI];if(x&&!$('#queue').hidden&&CAN_SHARE_FILES){const ok=COVERS_CACHE.has(famKey(x));$('#qShare').disabled=!ok;if(!ok)$('#qShare').textContent='Preparando la foto…';else $('#qShare').textContent='Enviar foto + mensaje a '+qn(x)}}
-let prepT=null;function prepAll(){if(!CAN_SHARE_FILES)return;clearTimeout(prepT);prepT=setTimeout(()=>{if(COVERS_CACHE.size>300)COVERS_CACHE.clear();GMSG.slice(0,80).forEach(x=>prepCover(x));markReady()},400)}
+function markReady(){$$('[data-gshare]').forEach(b=>{const x=GMSG.find(g=>g.code===b.dataset.gshare);const ok=x&&COVERS_CACHE.has(famKey(x));b.classList.toggle('wait',!ok)});
+  const x=QL[QI];if(x&&!$('#queue').hidden&&SHARE_PHOTO){const ok=COVERS_CACHE.has(famKey(x));$('#qShare').disabled=!ok;$('#qShare').textContent=ok?'Con foto':'Preparando la foto…'}}
+// Portadas a pedido: solo las 3 primeras por enviar (el resto se prepara al abrir la cola o al tocar "Con foto").
+let prepT=null;function prepAll(){if(!SHARE_PHOTO)return;clearTimeout(prepT);prepT=setTimeout(()=>{if(COVERS_CACHE.size>300)COVERS_CACHE.clear();GMSG.filter(isSel).slice(0,3).forEach(x=>prepCover(x));markReady()},400)}
 function openWa(x){const a=document.createElement('a');a.href=waTo(x);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 // Debe llamarse directo desde el toque del botón (sin esperas antes), para que el celular permita compartir.
 function shareFamily(x){
@@ -1270,7 +1300,7 @@ function shareFamily(x){
   const file=new File([blob],'invitacion-'+fileSlug(S)+'.png',{type:'image/png'});
   const fallback=()=>{openWa(x);mark();return true};
   let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
-  if(can)return navigator.share({files:[file],text:x.msg}).then(()=>{mark();return true}).catch(e=>{if(e&&e.name==='AbortError')return false;openWa(x);mark();toast('Tu celular no dejó adjuntar la imagen: se abrió WhatsApp solo con el mensaje');return true});
+  if(can){if(IS_IOS)toast('Si el texto no aparece en WhatsApp, pégalo: ya está copiado');return navigator.share({files:[file],text:x.msg}).then(()=>{mark();return true}).catch(e=>{if(e&&e.name==='AbortError')return false;openWa(x);mark();toast('Tu celular no dejó adjuntar la imagen: se abrió WhatsApp solo con el mensaje');return true})}
   return Promise.resolve(fallback())}
 /* contactos: agenda del celular, vCard y CSV */
 function addContacts(list,src){const seats=Math.max(1,Math.min(20,parseInt($('#ctSeats').value,10)||2));const have=new Set(parseGuests().map(g=>gkey(g.n)));let n=0;
@@ -1287,15 +1317,16 @@ function parseContactsCsv(t){const rows=t.replace(/^﻿/,'').split(/\r?\n/).filt
   return rows.slice(1).map(r=>({name:iName>=0&&r[iName]?r[iName]:[r[iFirst],iLast>=0?r[iLast]:''].filter(Boolean).join(' '),tel:iTel>=0?(r[iTel]||'').split(':::')[0]:''}))}
 const IN_FRAME=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 const HAS_PICKER=!!(window.isSecureContext&&'contacts' in navigator&&navigator.contacts&&'select' in navigator.contacts);
-const UA=navigator.userAgent||'',IS_IOS=/iPhone|iPad|iPod/.test(UA),IS_ANDROID=/Android/.test(UA),IS_ODD=/MiuiBrowser|XiaoMi|SamsungBrowser|OPR|Firefox|FB_IAB|FBAN|Instagram|WhatsApp|; wv\)/.test(UA);
+const IS_ODD=/MiuiBrowser|XiaoMi|SamsungBrowser|OPR|Firefox|FB_IAB|FBAN|Instagram|WhatsApp|; wv\)/.test(UA);
 function ctHelp(reason){let why;
-  if(reason==='frame')why='Estás viendo la app dentro de otra app (por ejemplo Claude o WhatsApp). Ahí el celular no deja abrir la agenda. Toca “Abrir la app en Chrome”: se abre tu sitio '+(siteBase()||DEFAULT_SITE).replace(/^https:\/\//,'')+' en Chrome y ahí vuelve a tocar “Elegir de la agenda del celular”. Tu sitio debe tener la versión '+APP_VERSION+' subida.';
+  const site=siteBase();
+  if(reason==='frame')why='Estás viendo la app dentro de otra app (por ejemplo Claude o WhatsApp). Ahí el celular no deja abrir la agenda. '+(site?'Toca “Abrir la app en Chrome”: se abre tu sitio '+site.replace(/^https:\/\//,'')+' en Chrome':'Abre la app en Chrome desde tu sitio de GitHub (configúralo en el paso 2)')+' y ahí vuelve a tocar “Elegir de la agenda del celular”. Tu sitio debe tener la versión '+APP_VERSION+' publicada.';
   else if(IS_IOS)why='El iPhone no deja que las páginas web abran la agenda. Exporta tus contactos en un archivo .vcf y elígelo aquí (abajo están los pasos).';
   else if(IS_ANDROID&&IS_ODD)why='Este navegador no deja abrir la agenda. Abre este mismo link en Google Chrome y vuelve a tocar el botón, o elige un archivo de contactos .vcf.';
   else if(!IS_ANDROID)why='Elegir de la agenda funciona solo en el celular Android con Chrome. En la computadora, elige un archivo de contactos .vcf o CSV (por ejemplo exportado de Google Contactos).';
   else if(reason==='err')why='Chrome no pudo abrir la agenda. Revisa que Chrome tenga permiso de Contactos (Ajustes → Apps → Chrome → Permisos) y vuelve a intentar, o elige un archivo .vcf.';
   else why='Tu Chrome todavía no permite abrir la agenda desde páginas web. Actualiza Chrome, o elige un archivo de contactos .vcf.';
-  $('#ctWhy').textContent=why;$('#ctDiag').textContent='Datos para soporte: v'+APP_VERSION+' · '+(IN_FRAME?'dentro de otra página':'página sola')+' · agenda '+(HAS_PICKER?'disponible':'no disponible')+' · '+(window.isSecureContext?'https':'sin https')+' · '+UA.replace(/^Mozilla\/5\.0 /,'').slice(0,110);const top=$('#ctOpenTop');top.hidden=reason!=='frame';if(reason==='frame'){const site=(siteBase()||DEFAULT_SITE)+'/';top.href=IS_ANDROID?'intent://'+site.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(site)+';end':site;top.target=IS_ANDROID?'_top':'_blank'}$('#ctModal').hidden=false}
+  $('#ctWhy').textContent=why;$('#ctDiag').textContent='Datos para soporte: v'+APP_VERSION+' · '+(IN_FRAME?'dentro de otra página':'página sola')+' · agenda '+(HAS_PICKER?'disponible':'no disponible')+' · '+(window.isSecureContext?'https':'sin https')+' · '+UA.replace(/^Mozilla\/5\.0 /,'').slice(0,110);const top=$('#ctOpenTop');top.hidden=!(reason==='frame'&&site);if(reason==='frame'&&site){const u=site+'/';top.href=IS_ANDROID?'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end':u;top.target=IS_ANDROID?'_top':'_blank'}$('#ctModal').hidden=false}
 $('#ctUseWa').addEventListener('click',()=>{$('#ctModal').hidden=true;const d=$('#gEdit');if(d)d.open=true;const t=$('#guests');t.scrollIntoView({behavior:'smooth',block:'center'});t.focus();toast('Escribe solo el nombre y los lugares (ej.: Familia Ruiz, 4). Al tocar Enviar, WhatsApp te deja elegir el contacto.')});
 $('#ctUseFile').addEventListener('click',()=>{$('#ctModal').hidden=true;$('#ctFile').click()});
 $('#ctClose').addEventListener('click',()=>{$('#ctModal').hidden=true});
@@ -1307,26 +1338,35 @@ $('#ctPick').addEventListener('click',()=>{
   let p;try{p=navigator.contacts.select(['name','tel'],{multiple:true})}catch(e){return ctHelp('err')}
   p.then(sel=>{if(!sel||!sel.length){toast('No elegiste ningún contacto');return}addContacts(sel.map(c=>({name:(c.name||[])[0]||(c.tel||[])[0]||'',tel:(c.tel||[])[0]})),'tu agenda')}).catch(e=>{if(e&&e.name==='AbortError')return;ctHelp(e&&/top|frame|SecurityError|InvalidState/i.test(e.name+e.message)?'frame':'err')})});
 $('#ctFile').addEventListener('change',async e=>{const all=[];for(const f of e.target.files){const t=await f.text();all.push(...(/BEGIN:VCARD/i.test(t)?parseVcf(t):parseContactsCsv(t)))}e.target.value='';addContacts(all,'el archivo')});
-$('#guestOut').addEventListener('click',e=>{const a=e.target.closest('[data-gsend],[data-gshare]');if(!a)return;const x=GMSG.find(g=>g.n===(a.dataset.gsend||a.dataset.gshare));if(isDead(x)){e.preventDefault();e.stopImmediatePropagation();pkNeed([x])}},true);
-document.addEventListener('click',e=>{if(e.target.closest('[data-pkneed]'))pkNeed(GMSG.filter(isDead))});
-$('#pnPkg').addEventListener('click',()=>{$('#pkNeedM').hidden=true;const d=$('#pubMore');if(d)d.open=true;$('#pkGen').click()});
-$('#pnForce').addEventListener('click',()=>{GMSG.forEach(x=>{if(x.code)LIVE.set(x.code,true)});paintLive();$('#pkNeedM').hidden=true;toast('Listo: ya puedes enviar. Revisa que el link abra la invitación.')});
+$('#guestOut').addEventListener('click',e=>{const a=e.target.closest('[data-gsend],[data-gshare]');if(!a)return;const x=GMSG.find(g=>g.code===(a.dataset.gsend||a.dataset.gshare));if(x&&sendGate([x])){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-pkneed]'))pkNeed(GMSG.filter(isDead));else if(e.target.closest('[data-lrecheck]')){LIVE.clear();paintLive();checkLive(true)}});
+$('#pnForce').addEventListener('click',()=>{PK_FORCE=true;$('#pkNeedM').hidden=true;toast('Listo: ya puedes enviar. Revisa que el link abra la invitación.')});
 $('#pnClose').addEventListener('click',()=>{$('#pkNeedM').hidden=true});
 $('#pnCheck').addEventListener('click',async()=>{const b=$('#pnCheck');b.disabled=true;b.textContent='Verificando…';LIVE.clear();paintLive();checkLive(true);await new Promise(r=>setTimeout(r,400));
-  for(let i=0;i<40&&GMSG.some(x=>x.code&&!LIVE.has(x.code));i++)await new Promise(r=>setTimeout(r,250));
-  b.disabled=false;b.textContent='Ya lo subí: verificar';const bad=GMSG.filter(isDead);if(bad.length){pkNeed(bad);toast('Todavía faltan '+bad.length+'. Revisa que subiste el paquete nuevo.')}else{$('#pkNeedM').hidden=true;toast('Listo: todos los links funcionan')}});
-$('#guestOut').addEventListener('click',e=>{const b=e.target.closest('[data-gshare]');if(!b)return;const x=GMSG.find(g=>g.n===b.dataset.gshare);if(x)shareFamily(x)});
+  for(let i=0;i<80&&GMSG.some(x=>x.code&&!LIVE.has(x.code));i++)await new Promise(r=>setTimeout(r,250));
+  b.disabled=false;b.textContent='Ya publiqué: verificar';const bad=GMSG.filter(isDead),nc=GMSG.filter(x=>x.code&&LIVE.get(x.code)!=='ok'&&!isDead(x));
+  if(bad.length){pkNeed(bad);toast('Todavía faltan '+bad.length+'. GitHub tarda 1-2 minutos en publicar: espera un poco y vuelve a verificar.')}else if(nc.length){pkNeed(nc,'nc');toast('No pude comprobar los links desde aquí')}else{$('#pkNeedM').hidden=true;toast('Listo: todos los links funcionan')}});
+$('#guestOut').addEventListener('click',e=>{const b=e.target.closest('[data-gshare]');if(!b)return;const x=GMSG.find(g=>g.code===b.dataset.gshare);if(x)shareFamily(x)});
 function qNext(){if(QI<QL.length-1){QI++;qShow()}else{$('#qProg').textContent='¡Listo! Enviaste todas las invitaciones seleccionadas.';$('#qShare').disabled=true;$('#qGo').removeAttribute('href');setTimeout(()=>{$('#queue').hidden=true;GFILT='all';updSend();toast('Envío terminado. Revisa el estado en la lista.')},1400)}}
 $('#qShare').addEventListener('click',()=>{const x=QL[QI];if(!x)return;shareFamily(x).then(ok=>{if(ok)setTimeout(qNext,500)})});
-$('#guestOut').addEventListener('click',e=>{const a=e.target.closest('[data-gsend]');if(!a)return;markSent(a.dataset.gsend)});
+$('#guestOut').addEventListener('click',e=>{const a=e.target.closest('[data-gsend]');if(!a)return;const x=GMSG.find(g=>g.code===a.dataset.gsend);if(x)markSent(x.n)});
 $('#guestOut').addEventListener('change',e=>{const t=e.target;if(!t.dataset.gsel)return;const k=gkey(t.dataset.gsel),st=selSet();if(t.checked)st.add(k);else st.delete(k);updSend()});
 $('#gFilt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;GFILT=b.dataset.f;updSend()});
 $('#gSelAll').addEventListener('click',()=>{SEL=new Set(parseGuests().map(x=>gkey(x.n)));updSend()});
 $('#gSelNone').addEventListener('click',()=>{SEL=new Set();updSend()});
 let GMSG=[];
-function parseGuests(src){const o=src||S,mx=Math.max(1,parseInt(o.maxCupos)||6);return String(o.guests||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const parts=l.split(/[,;\t|]/).map(t=>t.trim()).filter(Boolean);let c=mx,ph='';
-  parts.slice(1).forEach(t=>{const dg=t.replace(/\D/g,'');if(/^\d{1,2}$/.test(t))c=Math.max(1,Math.min(50,+t));else if(dg.length>=6)ph=normPh(dg,o.pais)});return{n:parts[0]||'',c,ph}}).filter(x=>x.n)}
-function normPh(d,cc){cc=String(cc||'595').replace(/\D/g,'')||'595';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d=cc+d.slice(1);else if(d.length<=9)d=cc+d;return d}
+function parseGuests(src){const o=src||S,mx=Math.max(1,parseInt(o.maxCupos)||6);const out=String(o.guests||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const parts=l.split(/[,;\t|]/).map(t=>t.trim()).filter(Boolean);let c=mx,ph='';
+  parts.slice(1).forEach(t=>{const dg=t.replace(/\D/g,'');if(/^\d{1,2}$/.test(t))c=Math.max(1,Math.min(50,+t));else if(dg.length>=6)ph=normPh(dg,o.pais,t)});return{n:parts[0]||'',c,ph}}).filter(x=>x.n);
+  const seen=new Map();out.forEach(x=>{const k=gkey(x.n),n=seen.get(k)||0;seen.set(k,n+1);if(n)x.dup=n});return out}
+// Teléfono → solo dígitos con código de país. raw: texto original (si empieza con + ya es internacional). Largo del número nacional por país.
+const PH_NAT={595:9,54:10,52:10,1:10,57:10,55:11,56:9,51:9,591:8,598:8,593:9,34:9};
+function normPh(d,cc,raw){d=String(d||'').replace(/\D/g,'');if(!d)return'';cc=String(cc||'595').replace(/\D/g,'')||'595';const nat=PH_NAT[cc]||9;
+  if(/^\s*\+/.test(String(raw||'')))return d;
+  if(d.startsWith('00'))return d.slice(2);
+  let n;if(d.startsWith('0'))n=d.slice(1);else if(d.startsWith(cc)&&d.length===cc.length+nat)n=d.slice(cc.length);else if(d.length<=nat||(cc==='54'&&d.length===11&&d[0]==='9'))n=d;else return d;
+  if(cc==='54'&&n.length===10&&n[0]!=='9')n='9'+n;// Argentina: celulares llevan 9 tras el 54 (un "15" tras el código de área no se corrige: queda marcado para revisar)
+  return cc+n}
+function phWarn(ph){ph=String(ph||'');return ph.length<10||ph.length>15||(/^54/.test(ph)&&ph.length!==13)}
 $('#baseUrl').addEventListener('input',updSend);$('#guests').addEventListener('input',updSend);
 $('#cpBcast').addEventListener('click',()=>copy($('#bcast').value,'Mensaje copiado'));
 
@@ -1560,7 +1600,7 @@ function parseInviteText(txt){const out={},raw=String(txt||'').replace(/\r/g,'')
   const tra=lab(/^(?:traer|qu[eé] traer|aporte)\s*[:\-–]\s*(.+)$/i);if(tra){out.traer=tra;out.s_traer=true}
   const map=raw.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|www\.google\.[a-z.]+\/maps)[^\s"'<>]*/);if(map)out.map1=map[0];
   const yt=raw.match(/https:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s"'<>]+/);if(yt&&ytParse(yt[0])){out.yt=yt[0];out.fuente='yt'}
-  const wa=raw.match(/(?:wa\.me\/|whatsapp[^\d+]{0,20})(\+?[\d\s-]{8,16})/i);if(wa)out.wa=normPh(wa[1].replace(/\D/g,''),S.pais);
+  const wa=raw.match(/(?:wa\.me\/|whatsapp[^\d+]{0,20})(\+?[\d\s-]{8,16})/i);if(wa)out.wa=normPh(wa[1].replace(/\D/g,''),S.pais,wa[1]);
   const t1=lines[0];if(t1&&t1.length<40&&!/\d/.test(t1)&&!(out.n1&&t1.includes(out.n1)))out.titulo=t1;
   const lim=raw.match(/confirm\w*[^\n]{0,40}?(\d{1,2})\s+de\s+([a-záéíóú]+)/i);if(lim){const mi=MONTHS.indexOf(norm(lim[2]));if(mi>=0)out.limite=`${y||new Date().getFullYear()}-${String(mi+1).padStart(2,'0')}-${String(+lim[1]).padStart(2,'0')}`}
   const guestLines=lines.filter(l=>/^[^\d,;\t]{2,60}[,;\t]\s*\d{1,2}\b/.test(l));if(guestLines.length>=2)out.guests=guestLines.join('\n');
