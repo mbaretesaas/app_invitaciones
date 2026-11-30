@@ -1746,7 +1746,7 @@ async function buildSite(site,slug,prog,opt){opt=opt||{};
   try{localStorage.setItem(CREATOR_KEY,site+'/')}catch(e){}
   const F=new Map(),stamp=new Date().toISOString(),src=await creatorSource(site),fonts=await fontsSource(site);
   if(src)F.set('index.html',src);if(fonts)F.set('fonts.json',JSON.stringify(fonts));
-  F.set('.nojekyll','');F.set('404.html',PAGE404);F.set('robots.txt','User-agent: *\nDisallow: /\n');
+  F.set('.nojekyll','');F.set('404.html',PAGE404);
   const all=opt.all!=null?!!opt.all:!!($('#pubAll')&&$('#pubAll').checked),pages=[{st:S,slug}];
   if(all&&store){for(const p of PROJ){if(p.kind==='tpl'||p.id===curId)continue;try{const r=await store.get(p.id);if(r&&r.s&&r.s.pageSlug&&r.s.pageSlug!==slug&&!pages.some(q=>q.slug===r.s.pageSlug))pages.push({st:r.s,slug:r.s.pageSlug})}catch(e){}}}
   const cnt={n:0,t:pages.reduce((a,p)=>a+parseGuests(p.st).length,0)};
@@ -1762,7 +1762,7 @@ $('#pkOne').addEventListener('click',async()=>{const inp=await siteInputs();if(!
   catch(e){toast('No se pudo armar la carpeta')}finally{b.disabled=false;b.textContent=lab}});
 $('#pkGen').addEventListener('click',async()=>{const inp=await siteInputs();if(!inp)return;const{site,slug}=inp;
   const b=$('#pkGen'),lab=b.textContent;b.disabled=true;b.textContent='Armando la copia…';
-  try{await loadZip();const{F,pages,src}=await buildSite(site,slug,t=>b.textContent=t);
+  try{await loadZip();const{F,pages,src}=await buildSite(site,slug,t=>b.textContent=t,{all:true});
     if(!src){toast('No armé el zip: falta el creador (index.html). Ábrelo desde tu sitio o elige el archivo.');return}
     const zip=new JSZip();for(const[k,v]of F)zip.file(k,v);
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
@@ -1787,6 +1787,7 @@ async function ghPublish(c,F,step){const br=c.br||'main';
   const head=ref.object.sha,commit=await ghApi(c,'/git/commits/'+head),tree=await ghApi(c,'/git/trees/'+commit.tree.sha+'?recursive=1');
   const have=new Map((tree.tree||[]).filter(t=>t.type==='blob').map(t=>[t.path,t.sha]));
   if(!F.has('index.html')&&!have.has('index.html')&&!tree.truncated)throw Object.assign(new Error('Falta el creador (index.html): ábrelo desde tu sitio o elige el archivo'),{status:0});
+  if(have.has('index.html')&&!c.ok&&!(await ghIsCreator(c,have.get('index.html'))))throw Object.assign(new Error('Este repositorio ya tiene una página (index.html) que no es el creador. Abre “Conexión con GitHub” y toca “Probar y guardar” para confirmar, o usa un repositorio nuevo.'),{status:0});
   const todo=[],entries=[],VOL=new Set(['publicado.txt','version.txt']);for(const[p,v]of F){const by=await toBytes(v),sh=await gitSha(by);if(have.get(p)!==sh)todo.push({p,by})}
   /* familias.json cambia su fecha en cada publicación: solo cuenta como cambio si cambió la lista de familias */
   const same=async t=>{if(VOL.has(t.p))return true;if(!/\/familias\.json$/.test(t.p)||!have.has(t.p))return false;
@@ -1801,8 +1802,14 @@ async function ghPublish(c,F,step){const br=c.br||'main';
   const nt=await ghApi(c,'/git/trees',{method:'POST',body:{base_tree:commit.tree.sha,tree:entries}});
   const nc=await ghApi(c,'/git/commits',{method:'POST',body:{message:'Publicar invitaciones '+new Date().toLocaleString('es-PY'),tree:nt.sha,parents:[head]}});
   await ghApi(c,'/git/refs/heads/'+encodeURIComponent(br),{method:'PATCH',body:{sha:nc.sha}});return{changed:entries.length,sha:nc.sha}}
-/* GitHub Pages: comprobar y, si hace falta, activarlo (rama, carpeta raíz) */
-async function ghPages(c){try{const p=await ghApi(c,'/pages');return{ok:true,url:p&&p.html_url}}catch(e){if(e.status!==404)return{ok:false,why:e.status===403?'No pude comprobar GitHub Pages (el token no tiene el permiso “Pages”)':ghErr(e,c.repo),status:e.status}}
+/* ¿el index.html del repositorio es el creador? (para no pisar un sitio que ya existía) */
+function b64txt(s){return new TextDecoder().decode(Uint8Array.from(atob(String(s||'').replace(/\s/g,'')),ch=>ch.charCodeAt(0)))}
+async function ghIsCreator(c,sha){try{const b=await ghApi(c,'/git/blobs/'+sha);return /id="pv"/.test(b64txt(b.content))}catch(e){return false}}
+/* GitHub Pages: comprobar y, si hace falta, activarlo (rama, carpeta raíz); se recuerda por repositorio */
+const PAGES_KEY='inv-pages-ok';
+function pagesOk(repo){try{return localStorage.getItem(PAGES_KEY)===repo}catch(e){return false}}
+async function ghPages(c){const r=await ghPages0(c);if(r.ok){try{localStorage.setItem(PAGES_KEY,c.repo)}catch(e){}}return r}
+async function ghPages0(c){try{const p=await ghApi(c,'/pages');return{ok:true,url:p&&p.html_url}}catch(e){if(e.status!==404)return{ok:false,why:e.status===403?'No pude comprobar GitHub Pages (el token no tiene el permiso “Pages”)':ghErr(e,c.repo),status:e.status}}
   try{const p=await ghApi(c,'/pages',{method:'POST',body:{source:{branch:c.br||'main',path:'/'}}});return{ok:true,url:p&&p.html_url,created:true}}
   catch(e){return{ok:false,why:e.status===403?'No pude activar GitHub Pages (el token no tiene el permiso “Pages: Read and write”)':e.status===422?'GitHub Pages todavía no se pudo activar ('+e.message+')':ghErr(e,c.repo),status:e.status}}}
 function pagesHelp(c,why){const u='https://github.com/'+c.repo+'/settings/pages';return '<p style="font-weight:400;margin:8px 0 0">'+(why?esc(why)+'. ':'')+'Actívalo una vez: abre <a href="'+esc(u)+'" target="_blank" rel="noopener">Settings → Pages</a> y elige <b>Source: Deploy from a branch → '+esc(c.br||'main')+' → / (root) → Save</b>.</p>'}
@@ -1819,7 +1826,7 @@ async function pagesWait(p,show){const t0=Date.now();let bs='',net=0,i=0;
 let PUBBING=false,PUBLAST=null;
 async function pubVerify(){const p=PUBLAST;if(!p)return false;const st=(t,cls)=>pubState(p.note+t,cls);st('GitHub Pages está publicando…'+p.help);
   const res=await pagesWait(p,t=>st(esc(t)+p.help));
-  if(res==='ok'){LIVE.clear();checkLive(true);st('✔ Publicada. Ya puedes enviar: <a href="'+esc(p.link)+'" target="_blank" rel="noopener">abrir la invitación</a>','ok');return true}
+  if(res==='ok'){S.pubOk=true;save();LIVE.clear();checkLive(true);st('✔ Publicada. Ya puedes enviar: <a href="'+esc(p.link)+'" target="_blank" rel="noopener">abrir la invitación</a>','ok');return true}
   const act='https://github.com/'+p.c.repo+'/actions',again=' <button class="btn alt" type="button" data-pubverify>Verificar ahora</button>';
   if(res==='errored')st('GitHub Pages no pudo publicar. Mira el detalle en <a href="'+esc(act)+'" target="_blank" rel="noopener">GitHub → Actions</a>.'+again+p.help,'no');
   else st('Subido a GitHub. Pages todavía está publicando (puede tardar unos minutos). <a href="'+esc(act)+'" target="_blank" rel="noopener">Ver el avance en GitHub</a>.'+again+p.help);
@@ -1829,13 +1836,14 @@ async function publishNow(){if(PUBBING)return false;const c=ghCfg();if(!c){openG
   const b=$('#pubGo');PUBBING=true;b.disabled=true;const lab=b.textContent;b.textContent='Publicando…';
   try{st('Preparando la invitación…');const{F,stamp}=await buildSite(site,slug,t=>st(esc(t)));
     st('Subiendo cambios…');const r=await ghPublish(c,F,t=>st(esc(t)));
-    let help='';if(!S.pubAt){const pg=await ghPages(c);if(!pg.ok)help=pagesHelp(c,pg.why)}
-    pubDone();
+    let help='';if(!pagesOk(c.repo)){const pg=await ghPages(c);if(!pg.ok)help=pagesHelp(c,pg.why)}
+    if(r.changed)S.pubOk=false;pubDone();
     if(!r.changed){st('✔ Ya estaba publicada: no hay cambios.'+help,help?'no':'ok');return true}
     PUBLAST={c,site,stamp,sha:r.sha,help,note,link:site+'/'+INVDIR+'/'+slug+'/'};return await pubVerify()}
   catch(e){st(esc(ghErr(e,c.repo)),'no');return false}
   finally{PUBBING=false;b.disabled=false;b.textContent=lab}}
 $('#pubSt').addEventListener('click',async e=>{if(!e.target.closest('[data-pubverify]')||PUBBING)return;const b=$('#pubGo');PUBBING=true;b.disabled=true;try{await pubVerify()}finally{PUBBING=false;b.disabled=false}});
+let GH_CONFIRM='';
 function normRepo(v){v=String(v||'').trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/i,'').replace(/\/+$/,'');return /^[A-Za-z0-9-]+$/.test(v)?v+'/'+v+'.github.io':v}
 function openGh(msg){const c=ghCfg()||{};$('#ghRepo').value=c.repo||'';$('#ghTok').value=c.tok||'';$('#ghBr').value=c.br||'main';$('#ghMsg').textContent=msg||'';$('#ghM').hidden=false}
 $('#pubGo').addEventListener('click',()=>{publishNow()});
@@ -1847,7 +1855,9 @@ $('#ghSave').addEventListener('click',async()=>{const repo=normRepo($('#ghRepo')
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){$('#ghMsg').textContent='Escribe el repositorio como usuario/nombre.';return}if(!tok){$('#ghMsg').textContent='Pega el token de GitHub.';return}
   const b=$('#ghSave');b.disabled=true;$('#ghMsg').textContent='Probando…';
   try{const c={repo,tok,br},info=await ghApi(c,'');if(info.permissions&&info.permissions.push===false)throw Object.assign(new Error('sin permiso'),{status:403});
-    localStorage.setItem(GH_KEY,JSON.stringify(c));
+    let foreign=false;try{const f=await ghApi(c,'/contents/index.html?ref='+encodeURIComponent(br));let t=f&&f.content?b64txt(f.content):'';if(!t&&f&&f.sha){const bl=await ghApi(c,'/git/blobs/'+f.sha);t=b64txt(bl.content)}foreign=!/id="pv"/.test(t)}catch(e){if(e.status!==404&&e.status!==409)throw e}
+    if(foreign&&GH_CONFIRM!==repo){GH_CONFIRM=repo;$('#ghMsg').textContent='Este repositorio ya tiene una página (index.html) que no es el creador. Si publicas, se reemplazará. Usa un repositorio nuevo (por ejemplo usuario/app_invitaciones) o toca Guardar otra vez para confirmar.';return}
+    GH_CONFIRM='';c.ok=true;localStorage.setItem(GH_KEY,JSON.stringify(c));
     const site=pagesUrl(repo),u=repo.split('/')[0].toLowerCase(),notes=[];
     if(info.private===true)notes.push('<b>Ojo:</b> el repositorio es privado y GitHub Pages gratis requiere repositorio público (Settings → General → Change visibility).');
     if(repo.split('/')[1].toLowerCase()!==u+'.github.io')notes.push('Tus links serán '+esc(site)+'/invitaciones/…');
