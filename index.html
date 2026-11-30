@@ -1427,12 +1427,12 @@ async function openProj(id){await flush();status('Abriendo…');try{const r=awai
   S=sanitize({...DEF,...r.s});lastSig=stateSig();mediaRef=r.media||{};curId=id;try{localStorage.setItem('inv-cur',id)}catch(e){}bEdited=false;fill();refresh();status('Abierta ✓');renderList();renderCur();$('[data-t=editar]').click()}catch(e){status('No se pudo abrir')}}
 async function newProj(){await flush();S={...DEF};lastSig=stateSig();curId=null;mediaRef={};try{localStorage.removeItem('inv-cur')}catch(e){}bEdited=false;fill();refresh();status('Nueva invitación');renderCur();$('[data-t=editar]').click()}
 async function dupProj(id){await flush();status('Duplicando…');try{const r=id===curId?{s:{...S},media:mediaRef}:await store.get(id);if(!r)return;
-  const s={...r.s,n1:(r.s.n1||'')+' (copia)'};await store.put(newId(),s,r.media);toast('Copia creada');status('Guardado ✓')}catch(e){status('No se pudo duplicar')}}
+  const s={...r.s,n1:(r.s.n1||'')+' (copia)',pageSlug:undefined,pubAt:undefined,pubOk:undefined,pubGuests:undefined};await store.put(newId(),s,r.media);toast('Copia creada');status('Guardado ✓')}catch(e){status('No se pudo duplicar')}}
 let delArm=null;
 async function delProj(id,btn){if(delArm!==id){delArm=id;btn.textContent='¿Eliminar? Toca otra vez';setTimeout(()=>{if(delArm===id){delArm=null;renderList()}},3500);return}
   delArm=null;await store.del(id);if(id===curId){curId=null;mediaRef={};try{localStorage.removeItem('inv-cur')}catch(e){}}toast('Invitación eliminada')}
 let libView='inv';
-const EVENT_KEYS=['n1','n2','fecha','lugar1','dir1','map1','lugar2','hora2','dir2','map2','limite','guests','guestLog','pubAt','pubGuests','baseUrl','apDe','apFoto','regaloDatos','cancion'];
+const EVENT_KEYS=['n1','n2','fecha','lugar1','dir1','map1','lugar2','hora2','dir2','map2','limite','guests','guestLog','pubAt','pubGuests','pubOk','pageSlug','linkMode','baseUrl','apDe','apFoto','regaloDatos','cancion'];
 const INV=()=>PROJ.filter(p=>p.kind!=='tpl'),TPL=()=>PROJ.filter(p=>p.kind==='tpl');
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function thumb(p){const pal={c1:p.c1||'#7d66cf',c2:p.c2||'#c0aeee',bg:p.bg||'#f7f4ff',ink:p.ink||'#2b2350'};return svgUrl(coverSVG(p.portada&&p.portada!=='foto'?p.portada:'flores',pal))}
