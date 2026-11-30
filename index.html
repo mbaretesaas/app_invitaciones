@@ -973,7 +973,7 @@ ${audio?`<audio id="au" src="${esc(audio)}" loop preload="auto" playsinline></au
 ${yt&&!opt.preview?`<div id="ytw" class="yt"><span class="tip">Toca ▶ para la música</span><iframe id="yt" data-src="${esc(ytSrc)}" title="Música" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><button id="ytx" aria-label="Cerrar">×</button></div>`:''}
 ${s.s_rsvpFlot!==false&&rsvpOk?`<input type="checkbox" id="rs" class="oc" aria-hidden="true" tabindex="-1"><label for="rs" class="fab">${esc(s.rsvpEtiqueta||'Confirmar asistencia')}</label><div class="sheet"><label for="rs" class="shade" aria-label="Cerrar"></label><div class="sh"><label for="rs" class="shx" aria-label="Cerrar">×</label><h2>${esc(s.rsvpTitulo||'Confirma tu asistencia')}</h2>${noWa}${lim?`<p>Por favor, antes del ${esc(lim)}</p>`:''}${rform}</div></div>`:''}
 ${music&&mp!=='oculto'?(mp==='portada'?'<button id="mb" aria-label="Música">♪</button>':mp==='arriba'?tpBtn('fx top'):ms==='pildora'?tpBtn('fx '+mpc):`<button id="mb" class="${mpc}" aria-label="Música">♪</button>`):''}
-${opt.preview?'':`<script type="application/json" id="inv-data">${JSON.stringify({...s,foto:'',apFoto:'',musica:'',guests:'',guestLog:{},pubAt:undefined,baseUrl:undefined,linkMode:undefined,v:1}).replace(/</g,'\\u003c')}<\/script>`}
+${opt.preview?'':`<script type="application/json" id="inv-data">${JSON.stringify({...s,foto:'',apFoto:'',musica:'',guests:'',guestLog:{},pubAt:undefined,pubGuests:undefined,baseUrl:undefined,linkMode:undefined,v:1}).replace(/</g,'\\u003c')}<\/script>`}
 <script>window.__INV=${cfg};(${inviteRuntime.toString()})();<\/script>
 </body></html>`;
 }
@@ -1430,7 +1430,7 @@ let delArm=null;
 async function delProj(id,btn){if(delArm!==id){delArm=id;btn.textContent='¿Eliminar? Toca otra vez';setTimeout(()=>{if(delArm===id){delArm=null;renderList()}},3500);return}
   delArm=null;await store.del(id);if(id===curId){curId=null;mediaRef={};try{localStorage.removeItem('inv-cur')}catch(e){}}toast('Invitación eliminada')}
 let libView='inv';
-const EVENT_KEYS=['n1','n2','fecha','lugar1','dir1','map1','lugar2','hora2','dir2','map2','limite','guests','guestLog','baseUrl','apDe','apFoto','regaloDatos','cancion'];
+const EVENT_KEYS=['n1','n2','fecha','lugar1','dir1','map1','lugar2','hora2','dir2','map2','limite','guests','guestLog','pubAt','pubGuests','baseUrl','apDe','apFoto','regaloDatos','cancion'];
 const INV=()=>PROJ.filter(p=>p.kind!=='tpl'),TPL=()=>PROJ.filter(p=>p.kind==='tpl');
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function thumb(p){const pal={c1:p.c1||'#7d66cf',c2:p.c2||'#c0aeee',bg:p.bg||'#f7f4ff',ink:p.ink||'#2b2350'};return svgUrl(coverSVG(p.portada&&p.portada!=='foto'?p.portada:'flores',pal))}
@@ -1647,7 +1647,7 @@ const fileSlug=s=>(names(s)||'invitacion').toLowerCase().normalize('NFD').replac
 function exportFile(s){saveFile('invitacion-'+fileSlug(s)+'.json',JSON.stringify(pkg(s)),'application/json')}
 async function exportProject(id){status('Preparando…');try{const r=id===curId?{s:S}:await store.get(id);if(r)exportFile(r.s)}catch(e){toast('No se pudo exportar')}finally{status('')}}
 const b64u={enc:u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
-async function encodeCode(s,opt){opt=opt||{};const light=opt.pub?{...s,foto:opt.foto||'',apFoto:opt.apFoto||'',portada:opt.foto?s.portada:(s.portada==='foto'?'flores':s.portada),fondo:(!opt.foto&&s.fondo==='foto')?'liso':s.fondo,musica:'',fuente:s.fuente==='mp3'?'none':s.fuente,guests:'',guestLog:{},baseUrl:'',photoPal:null}:{...s,foto:'',apFoto:'',musica:''};const raw=new TextEncoder().encode(JSON.stringify(light));
+async function encodeCode(s,opt){opt=opt||{};const light=opt.pub?{...s,foto:opt.foto||'',apFoto:opt.apFoto||'',portada:opt.foto?s.portada:(s.portada==='foto'?'flores':s.portada),fondo:(!opt.foto&&s.fondo==='foto')?'liso':s.fondo,musica:'',fuente:s.fuente==='mp3'?'none':s.fuente,guests:'',guestLog:{},pubAt:undefined,pubGuests:undefined,baseUrl:'',photoPal:null}:{...s,foto:'',apFoto:'',musica:''};const raw=new TextEncoder().encode(JSON.stringify(light));
   if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return (opt.pub?'IV.z.':'INV1:z:')+b64u.enc(z)}return (opt.pub?'IV.j.':'INV1:j:')+b64u.enc(raw)}
 async function decodeCode(t){const m=t.trim().match(/^(?:INV1:|IV\.)([zj])[:.]([A-Za-z0-9_-]+)/);if(!m)throw 0;let u=b64u.dec(m[2]);
   if(m[1]==='z'){if(!window.DecompressionStream)throw 0;u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}return JSON.parse(new TextDecoder().decode(u))}
@@ -1808,7 +1808,7 @@ async function ghPages(c){try{const p=await ghApi(c,'/pages');return{ok:true,url
 function pagesHelp(c,why){const u='https://github.com/'+c.repo+'/settings/pages';return '<p style="font-weight:400;margin:8px 0 0">'+(why?esc(why)+'. ':'')+'Actívalo una vez: abre <a href="'+esc(u)+'" target="_blank" rel="noopener">Settings → Pages</a> y elige <b>Source: Deploy from a branch → '+esc(c.br||'main')+' → / (root) → Save</b>.</p>'}
 function pubState(t,cls){const e=$('#pubSt');e.hidden=!t;e.className='pubst'+(cls?' '+cls:'');e.innerHTML=t||''}
 function pubInfo(){const c=ghCfg(),e=$('#pubInfo');if(!e)return;e.textContent=c?'Publica en tu repositorio de GitHub ('+c.repo+') y GitHub Pages lo pone en '+pagesUrl(c.repo).replace(/^https:\/\//,'')+' en uno o dos minutos.'+(S.pubAt?' Última publicación: '+new Date(S.pubAt).toLocaleString('es-PY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':''):'La primera vez te pide conectar tu sitio gratis de GitHub (5 minutos). Después es un solo toque.'}
-function pubDone(){S.pubAt=Date.now();S.pubGuests=parseGuests(S).map(x=>gkey(x.n));save();pubInfo();LIVE.clear();checkLive(true)}
+function pubDone(){S.pubAt=Date.now();save();pubInfo();LIVE.clear();checkLive(true)}
 const PAGES_ST={queued:'en cola',building:'armando el sitio',built:'listo, actualizando',errored:'con error'};
 async function pagesWait(p,show){const t0=Date.now();let bs='',net=0,i=0;
   while(Date.now()-t0<180000){await new Promise(z=>setTimeout(z,5000));
