@@ -1,0 +1,4 @@
+# Creador de invitaciones: cada carpeta dentro de /invitaciones es una invitación
+/invitaciones/:slug/*  /invitaciones/:slug/index.html  200
+/:slug/*  /invitaciones/:slug/index.html  200
+/:slug  /invitaciones/:slug/  301

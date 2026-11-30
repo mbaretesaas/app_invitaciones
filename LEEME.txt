@@ -1,0 +1,19 @@
+CREADOR DE INVITACIONES v2.12.2
+
+ESTRUCTURA DEL PROYECTO
+  index.html        → el creador
+  _redirects        → regla fija (no la borres)
+  404.html          → aviso si un link no existe
+  invitaciones/     → aquí van TODAS tus invitaciones, una carpeta cada una
+      lucia-y-andres/
+      cumple-sofia/ ...
+
+SUBIR UNA INVITACIÓN (opción carpeta)
+1. En el creador: "Guardar y enviar" → paso 2 → Otras opciones → "Descargar solo esta invitación".
+2. Descomprime: trae invitaciones/NOMBRE/. Copia la carpeta NOMBRE dentro de invitaciones/ de este proyecto.
+3. Arrastra la carpeta del proyecto completa en Netlify → Deploys.
+   Los contactos que agregues después funcionan sin volver a subir.
+
+Links que recibe cada familia: tu-sitio/invitaciones/lucia-y-andres/Familia-Ruiz-4/
+
+OTRA OPCIÓN: botón Publicar (con GitHub, sin descargar nada). Lo configuramos después.
