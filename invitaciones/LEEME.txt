@@ -1,2 +1,3 @@
-Cada carpeta aqui adentro es una invitacion.
-Link: tu-sitio/invitaciones/NOMBRE-DE-LA-CARPETA/
+Cada carpeta aquí adentro es una invitación, creada por el botón Publicar del creador.
+Link: https://miskiny.github.io/app_invitaciones/invitaciones/NOMBRE-DE-LA-CARPETA/
+No edites estos archivos a mano: se regeneran al publicar.

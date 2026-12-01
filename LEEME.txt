@@ -1,19 +1,30 @@
-CREADOR DE INVITACIONES v2.12.2
+CREADOR DE INVITACIONES
 
-ESTRUCTURA DEL PROYECTO
-  index.html        → el creador
-  _redirects        → regla fija (no la borres)
-  404.html          → aviso si un link no existe
-  invitaciones/     → aquí van TODAS tus invitaciones, una carpeta cada una
-      lucia-y-andres/
-      cumple-sofia/ ...
+DIRECCIÓN
+  Creador:      https://miskiny.github.io/app_invitaciones/
+  Invitaciones: https://miskiny.github.io/app_invitaciones/invitaciones/NOMBRE/
+  Cada familia: https://miskiny.github.io/app_invitaciones/invitaciones/NOMBRE/CODIGO/
 
-SUBIR UNA INVITACIÓN (opción carpeta)
-1. En el creador: "Guardar y enviar" → paso 2 → Otras opciones → "Descargar solo esta invitación".
-2. Descomprime: trae invitaciones/NOMBRE/. Copia la carpeta NOMBRE dentro de invitaciones/ de este proyecto.
-3. Arrastra la carpeta del proyecto completa en Netlify → Deploys.
-   Los contactos que agregues después funcionan sin volver a subir.
+ESTRUCTURA
+  index.html     → el creador (se abre en el navegador del celular o la computadora)
+  fonts.json     → letras de las invitaciones
+  404.html       → aviso si un link todavía no está publicado
+  .nojekyll      → necesario para GitHub Pages (no lo borres)
+  invitaciones/  → la app crea aquí una carpeta por invitación y una por familia
 
-Links que recibe cada familia: tu-sitio/invitaciones/lucia-y-andres/Familia-Ruiz-4/
+PRIMERA VEZ
+1. GitHub → este repositorio → Settings → Pages → "Deploy from a branch" → main → / (root) → Save.
+2. Crea un token: https://github.com/settings/personal-access-tokens/new
+   Repository access: Only select repositories → app_invitaciones.
+   Permissions → Contents: Read and write (opcional: Pages: Read and write). Generate token y cópialo.
+3. Abre el creador, ve a "Guardar y enviar" → paso 2 → Publicar, pega usuario/repositorio y el token.
 
-OTRA OPCIÓN: botón Publicar (con GitHub, sin descargar nada). Lo configuramos después.
+USO NORMAL
+- Diseña la invitación, agrega los invitados y toca Publicar (tarda 1-2 minutos).
+- Envía a cada familia con "Enviar por WhatsApp": recibe su link con su nombre y su portada.
+- Si agregas o cambias contactos, toca Publicar otra vez.
+- La confirmación de asistencia te llega por WhatsApp.
+
+PRIVACIDAD
+El repositorio es público (requisito de GitHub Pages gratis): los nombres de las familias
+quedan dentro de los archivos publicados. Los teléfonos nunca se publican.
