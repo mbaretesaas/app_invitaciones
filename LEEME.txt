@@ -1,9 +1,9 @@
 CREADOR DE INVITACIONES
 
 DIRECCIÓN
-  Creador:      https://miskiny.github.io/app_invitaciones/
-  Invitaciones: https://miskiny.github.io/app_invitaciones/invitaciones/NOMBRE/
-  Cada familia: https://miskiny.github.io/app_invitaciones/invitaciones/NOMBRE/CODIGO/
+  Creador:      https://mbaretesaas.github.io/app_invitaciones/
+  Invitaciones: https://mbaretesaas.github.io/app_invitaciones/invitaciones/NOMBRE/
+  Cada familia: https://mbaretesaas.github.io/app_invitaciones/invitaciones/NOMBRE/CODIGO/
 
 ESTRUCTURA
   index.html     → el creador (se abre en el navegador del celular o la computadora)
